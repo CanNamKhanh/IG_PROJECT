@@ -20,9 +20,18 @@ function ChatBox() {
               <span className="font-medium">Tin nhắn</span>
             </div>
             <div className="flex -space-x-2">
-              <img className="h-6 w-6 rounded-full border" src="/a.jpg" />
-              <img className="h-6 w-6 rounded-full border" src="/b.jpg" />
-              <img className="h-6 w-6 rounded-full border" src="/c.jpg" />
+              <img
+                className="h-6 w-6 rounded-full border"
+                src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQekRSIlVT8Kf6ETDgr19YxvNCQP3HmRW_3Sw&s"
+              />
+              <img
+                className="h-6 w-6 rounded-full border"
+                src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQekRSIlVT8Kf6ETDgr19YxvNCQP3HmRW_3Sw&s"
+              />
+              <img
+                className="h-6 w-6 rounded-full border"
+                src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQekRSIlVT8Kf6ETDgr19YxvNCQP3HmRW_3Sw&s"
+              />
             </div>
           </button>
         </DialogTrigger>
