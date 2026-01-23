@@ -2,12 +2,11 @@ import { Button } from "@/components/ui/button";
 import { Facebook } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z, email } from "zod";
+import { z } from "zod";
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -15,26 +14,69 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@radix-ui/react-dropdown-menu";
 import Footer from "@/components/Footer";
 import { NavLink } from "react-router-dom";
+import { handleRegister } from "@/services/authService";
+import { toast } from "sonner";
+import { useDispatch } from "react-redux";
+import { saveEmail } from "@/reducers/authSlice";
 
-const schema = z.object({
-  email: z.string().email({ message: "Email không đúng định dạng" }),
-  password: z
-    .string()
-    .min(8, { message: "Mật khẩu phải chứa tối thiểu 8 ký tự" }),
-  name: z.string().min(2, { message: "Tên phải chứa tối thiếu 2 ký tự" }),
-  username: z
-    .string()
-    .min(2, { message: "Tên người dùng phải chứa tối thiểu 2 ký tự" }),
-});
+const schema = z
+  .object({
+    email: z.string().email({ message: "Email không đúng định dạng" }),
+    password: z
+      .string()
+      .min(8, { message: "Mật khẩu phải chứa tối thiểu 8 ký tự" }),
+    confirmPassword: z
+      .string()
+      .min(8, { message: "Mật khẩu nhập lại phải chứa tối thiếu 8 ký tự" }),
+    fullName: z.string().min(5, { message: "Tên phải chứa tối thiếu 5 ký tự" }),
+    username: z
+      .string()
+      .min(5, { message: "Tên người dùng phải chứa tối thiểu 5 ký tự" }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Mật khẩu nhập lại không khớp",
+    path: ["confirmPassword"],
+  });
 type FormData = z.infer<typeof schema>;
 export default function RegisterPage() {
+  const dispatch = useDispatch();
   const {
     register,
+    handleSubmit,
     formState: { errors, isValid },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
     mode: "onChange",
   });
+
+  const onSubmit = async (data: {
+    email: string;
+    password: string;
+    confirmPassword: string;
+    fullName: string;
+    username: string;
+  }) => {
+    const res = await handleRegister(
+      data.email,
+      data.password,
+      data.confirmPassword,
+      data.fullName,
+      data.username,
+    );
+    // console.log(res);
+
+    dispatch(saveEmail(data.email));
+
+    if (res) {
+      toast.success(res.message);
+      setTimeout(() => {
+        window.location.href = "https://mail.google.com/mail/u/0/#inbox";
+      }, 2000);
+    }
+  };
+
+  // handleDeleteEmail();
+
   return (
     <div>
       <Card className="w-full max-w-sm mx-auto rounded-none mt-3 py-12">
@@ -77,7 +119,7 @@ export default function RegisterPage() {
           </p>
         </div>
         <CardContent>
-          <form>
+          <form onSubmit={handleSubmit(onSubmit)}>
             <div className="flex flex-col">
               <div className="grid gap-2">
                 <Input
@@ -114,15 +156,31 @@ export default function RegisterPage() {
                 <div className="flex items-center"></div>
                 <Input
                   className="rounded-none bg-[#F3F5F7] text-[14px]"
+                  id="password"
+                  type="password"
+                  required
+                  placeholder="Nhập lại mật khẩu"
+                  {...register("confirmPassword")}
+                />
+                {errors?.confirmPassword?.message && (
+                  <span className="text-red-500 text-[12px]">
+                    {errors.confirmPassword.message}
+                  </span>
+                )}
+              </div>
+              <div className="grid gap-2">
+                <div className="flex items-center"></div>
+                <Input
+                  className="rounded-none bg-[#F3F5F7] text-[14px]"
                   id="name"
                   type="text"
                   required
                   placeholder="Tên đầy đủ"
-                  {...register("name")}
+                  {...register("fullName")}
                 />
-                {errors?.name?.message && (
+                {errors?.fullName?.message && (
                   <span className="text-red-500 text-[12px]">
-                    {errors.name.message}
+                    {errors.fullName.message}
                   </span>
                 )}
               </div>
@@ -143,44 +201,44 @@ export default function RegisterPage() {
                 )}
               </div>
             </div>
+            <div className="flex-col gap-2 flex mt-5">
+              <p className="text-center text-sm text-gray-500">
+                Những người dùng dịch vụ của chúng tôi có thể đã tải thông tin
+                liên hệ của bạn lên Instagram.{" "}
+                <a
+                  href="https://www.facebook.com/help/instagram/261704639352628"
+                  className="text-[#4A5DF9]"
+                >
+                  Tìm hiểu thêm
+                </a>
+              </p>
+              <p className="text-center text-sm text-gray-500">
+                Bằng cách đăng ký, bạn đồng ý với{" "}
+                <a
+                  href="https://help.instagram.com/581066165581870/?locale=vi_VN&entry_point=ig_polaris_email_signup_row_terms"
+                  className="text-[#4A5DF9]"
+                >
+                  Điều khoản, Chính sách quyền riêng tư
+                </a>{" "}
+                và{" "}
+                <a
+                  href="https://privacycenter.instagram.com/policies/cookies/"
+                  className="text-[#4A5DF9]"
+                >
+                  Chính sách cookie
+                </a>{" "}
+                của chúng tôi.
+              </p>
+              <Button
+                disabled={!isValid}
+                type="submit"
+                className="w-full bg-[#4A5DF9] hover:bg-[#233bf0] text-white cursor-pointer"
+              >
+                Đăng ký
+              </Button>
+            </div>
           </form>
         </CardContent>
-        <CardFooter className="flex-col gap-2">
-          <p className="text-center text-sm text-gray-500">
-            Những người dùng dịch vụ của chúng tôi có thể đã tải thông tin liên
-            hệ của bạn lên Instagram.{" "}
-            <a
-              href="https://www.facebook.com/help/instagram/261704639352628"
-              className="text-[#4A5DF9]"
-            >
-              Tìm hiểu thêm
-            </a>
-          </p>
-          <p className="text-center text-sm text-gray-500">
-            Bằng cách đăng ký, bạn đồng ý với{" "}
-            <a
-              href="https://help.instagram.com/581066165581870/?locale=vi_VN&entry_point=ig_polaris_email_signup_row_terms"
-              className="text-[#4A5DF9]"
-            >
-              Điều khoản, Chính sách quyền riêng tư
-            </a>{" "}
-            và{" "}
-            <a
-              href="https://privacycenter.instagram.com/policies/cookies/"
-              className="text-[#4A5DF9]"
-            >
-              Chính sách cookie
-            </a>{" "}
-            của chúng tôi.
-          </p>
-          <Button
-            disabled={!isValid}
-            type="submit"
-            className="w-full bg-[#4A5DF9] hover:bg-[#233bf0] text-white cursor-pointer"
-          >
-            Đăng ký
-          </Button>
-        </CardFooter>
       </Card>
       <Card className="w-full max-w-sm mx-auto rounded-none mt-3">
         <div className="mx-auto flex flex-col items-center">

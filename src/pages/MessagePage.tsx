@@ -1,49 +1,173 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { PenSquare, Send } from "lucide-react";
+import { ArrowLeft, ChevronRight, EyeOff, PenSquare, Send } from "lucide-react";
 import {
   Command,
-  CommandDialog,
   CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import MessageArea from "@/components/MessageArea";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Separator } from "@/components/ui/separator";
+import clsx from "clsx";
+type LeftView = "messages" | "waiting";
+type ChatView = "empty" | "msg-1" | "msg-2";
 
-function MessagePage() {
+export default function MessagePage() {
+  const [leftView, setLeftView] = useState<LeftView>("messages");
+  const [chatView, setChatView] = useState<ChatView>("empty");
+
   return (
-    <div className="flex">
-      <Command className="border-r h-screen pt-10 px-5 w-100">
-        <div className="flex justify-between">
-          <h2 className="font-bold text-[18px] mb-3 ml-2">Username...</h2>
-          <PenSquare className="scale-120 hover:scale-125 cursor-pointer" />
+    <div className="h-screen w-full flex">
+      {/* LEFT SIDEBAR */}
+      <div className="w-[27%] border-r px-4 pt-10 shrink-0 flex flex-col relative">
+        {/* HEADER */}
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="font-bold text-lg">khanh3112006</h2>
+
+          <Dialog>
+            <DialogTrigger asChild>
+              <PenSquare className="cursor-pointer hover:scale-110" />
+            </DialogTrigger>
+
+            {/* NEW MESSAGE */}
+            <DialogContent className="rounded-3xl w-140 h-120 p-0 flex flex-col">
+              <DialogTitle className="h-17 text-center pt-5 border-b text-[16px] font-medium">
+                Tin nhắn mới
+              </DialogTitle>
+
+              <DialogHeader className="flex-1">
+                <Command className="flex-1">
+                  <div className="px-5 pb-5">
+                    <CommandInput
+                      placeholder="Tìm kiếm"
+                      className="rounded-full"
+                    />
+                  </div>
+
+                  <Separator />
+
+                  <CommandList className="flex-1 overflow-y-auto mt-3">
+                    <CommandEmpty>Không tìm thấy nội dung</CommandEmpty>
+
+                    <CommandGroup heading="Gợi ý">
+                      {[1, 2, 3].map((i) => (
+                        <CommandItem key={i}>
+                          <div className="flex items-center space-x-4">
+                            <Skeleton className="h-12 w-12 rounded-full" />
+                            <div className="space-y-2">
+                              <Skeleton className="h-4 w-52.5" />
+                              <Skeleton className="h-4 w-40" />
+                            </div>
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </DialogHeader>
+            </DialogContent>
+          </Dialog>
         </div>
-        <CommandInput placeholder="Tìm kiếm" />
-        <CommandList>
+
+        {/* SEARCH */}
+        <Command>
+          <CommandInput placeholder="Tìm kiếm" />
+
           <CommandEmpty>No results found.</CommandEmpty>
-          <CommandGroup heading="Tin nhắn">
-            <CommandItem>Calendar</CommandItem>
-            <CommandItem>Search Emoji</CommandItem>
-            <CommandItem>Calculator</CommandItem>
-          </CommandGroup>
-        </CommandList>
-      </Command>
-      <div className="w-screen h-screen absolute left-0 flex items-center -z-9999">
-        <div className="flex flex-col justify-center items-center mx-auto">
-          <div className="js-wrapper w-20 h-20 flex justify-center items-center bg-[#F3F5F7] rounded-full border-black border-2">
-            <Send className="scale-150" />
+
+          {/* LIST */}
+          <CommandList className="flex-1 overflow-y-auto mt-3">
+            {/* NORMAL MESSAGE LIST  */}
+            {leftView === "messages" && (
+              <CommandGroup heading="Tin nhắn">
+                <button
+                  onClick={() => setLeftView("waiting")}
+                  className="text-sm text-gray-500 hover:underline cursor-pointer absolute right-7 top-36"
+                >
+                  Tin nhắn đang chờ
+                </button>
+
+                {["msg-1", "msg-2"].map((id, index) => (
+                  <CommandItem
+                    key={id}
+                    onSelect={() => setChatView(id as ChatView)}
+                    className={clsx(
+                      "cursor-pointer",
+                      chatView === id && "bg-gray-100",
+                    )}
+                  >
+                    User {index + 1}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+
+            {/*  WAITING MESSAGE LIST */}
+            {leftView === "waiting" && (
+              <CommandGroup heading="Tin nhắn đang chờ">
+                <button
+                  onClick={() => setLeftView("messages")}
+                  className="flex items-center gap-2 mb-2 text-sm text-gray-500 hover:underline absolute right-7 top-36 cursor-pointer"
+                >
+                  <ArrowLeft size={16} />
+                  Quay lại
+                </button>
+
+                <CommandItem className="cursor-pointer flex flex-col items-start data-[selected=true]:bg-white">
+                  <div className="flex items-center gap-3 hover:bg-gray-100 w-full rounded-full my-3 justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-15 h-15 rounded-full bg-gray-100 flex items-center justify-center">
+                        <EyeOff size={18} />
+                      </div>
+                      <span>Tin nhắn đang chờ đã ẩn</span>
+                    </div>
+                    <ChevronRight className="mr-3" />
+                  </div>
+                  <p className="text-gray-500 text-[14px] w-full">
+                    Chats will appear here after you send or receive a message
+                  </p>
+                </CommandItem>
+              </CommandGroup>
+            )}
+          </CommandList>
+        </Command>
+      </div>
+
+      {/* RIGHT CONTENT */}
+      <div className="flex-1 flex">
+        {chatView === "empty" && (
+          <div className="flex flex-1 items-center justify-center">
+            <div className="flex flex-col items-center text-center">
+              <div className="w-23 h-23 flex items-center justify-center rounded-full border-2 border-black mb-5">
+                <Send className="scale-150" />
+              </div>
+
+              <h2 className="text-2xl font-medium mb-2">Tin nhắn của bạn</h2>
+
+              <p className="text-gray-500 mb-4">
+                Gửi ảnh và tin nhắn riêng tư cho bạn bè hoặc nhóm
+              </p>
+
+              <Button className="bg-blue-700 text-white hover:bg-blue-800">
+                Gửi tin nhắn
+              </Button>
+            </div>
           </div>
-          <div className="flex flex-col justify-center items-center my-5">
-            <h2 className="text-2xl text-black font-medium">
-              Tin nhắn của bạn
-            </h2>
-            <p>Gửi ảnh và tin nhắn riêng tư cho bạn bè hoặc nhóm</p>
-          </div>
-          <Button className="text-white bg-[#4A5DF9]">Gửi tin nhắn</Button>
-        </div>
+        )}
+
+        {(chatView === "msg-1" || chatView === "msg-2") && <MessageArea />}
       </div>
     </div>
   );
 }
-
-export default MessagePage;

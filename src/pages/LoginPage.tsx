@@ -2,19 +2,20 @@ import { Button } from "@/components/ui/button";
 import { Facebook } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z, email } from "zod";
+import { z } from "zod";
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@radix-ui/react-dropdown-menu";
 import Footer from "@/components/Footer";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { handleLogin } from "@/services/authService";
 
 const schema = z.object({
   email: z.string().email({ message: "Email không đúng định dạng" }),
@@ -24,11 +25,32 @@ const schema = z.object({
 });
 
 type FormData = z.infer<typeof schema>;
+
 export default function LoginPage() {
+  const navigate = useNavigate();
   const {
     register,
+    handleSubmit,
     formState: { errors, isValid },
   } = useForm<FormData>({ mode: "onChange", resolver: zodResolver(schema) });
+
+  const onSubmit = async (data: { email: string; password: string }) => {
+    console.log(data.email, data.password);
+    const res = await handleLogin(data.email, data.password);
+    console.log(res);
+    if (res) {
+      // localStorage.setItem("isLogin", "true");
+
+      localStorage.setItem("user", JSON.stringify(res.data.user));
+      localStorage.setItem("access_token", res.data.tokens.accessToken);
+      localStorage.setItem("refresh_token", res.data.tokens.refreshToken);
+      toast.success(res.message);
+      setTimeout(() => {
+        navigate("/");
+      }, 2000);
+    }
+  };
+
   return (
     <div>
       <Card className="w-full max-w-sm mx-auto rounded-none mt-3 py-12">
@@ -56,7 +78,7 @@ export default function LoginPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <form>
+          <form onSubmit={handleSubmit(onSubmit)}>
             <div className="flex flex-col">
               <div className="grid gap-2">
                 <Input
@@ -90,32 +112,33 @@ export default function LoginPage() {
                 )}
               </div>
             </div>
+            <div className="flex-col gap-2 mt-5 flex items-center">
+              {" "}
+              <Button
+                disabled={!isValid}
+                type="submit"
+                className="w-full bg-[#4A5DF9] hover:bg-[#233bf0] text-white cursor-pointer"
+              >
+                Đăng nhập
+              </Button>
+              <div className="w-[87%] mx-auto relative mt-10">
+                <Separator className="text-black border" />
+                <p className="absolute -top-3.5 left-[31%] bg-white px-10 text-gray-500">
+                  Hoặc
+                </p>
+              </div>
+              <Button className="text-[#4A5DF9] hover:bg-white bg-white cursor-pointer mt-5">
+                <div className="border rounded-full bg-[#4A5DF9]">
+                  <Facebook className="text-white" />
+                </div>
+                Đăng nhập bằng Facebook
+              </Button>
+              <NavLink to={"/forgot-password"} className="hover:underline">
+                Quên mật khẩu?
+              </NavLink>
+            </div>
           </form>
         </CardContent>
-        <CardFooter className="flex-col gap-2">
-          <Button
-            disabled={!isValid}
-            type="submit"
-            className="w-full bg-[#4A5DF9] hover:bg-[#233bf0] text-white cursor-pointer"
-          >
-            Đăng nhập
-          </Button>
-          <div className="w-[87%] mx-auto relative mt-5">
-            <Separator className="text-black border" />
-            <p className="absolute -top-3.5 left-[32%] bg-white px-10 text-gray-500">
-              Hoặc
-            </p>
-          </div>
-          <Button className="text-[#4A5DF9] hover:bg-white bg-white cursor-pointer mt-5">
-            <div className="border rounded-full bg-[#4A5DF9]">
-              <Facebook className="text-white" />
-            </div>
-            Đăng nhập bằng Facebook
-          </Button>
-          <a href="" className="hover:underline">
-            Quên mật khẩu?
-          </a>
-        </CardFooter>
       </Card>
       <Card className="w-full max-w-sm mx-auto rounded-none mt-3">
         <div className="mx-auto flex flex-col items-center">

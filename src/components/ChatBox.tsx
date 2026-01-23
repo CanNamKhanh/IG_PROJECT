@@ -2,18 +2,24 @@ import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
 import { DialogTitle, DialogTrigger } from "@radix-ui/react-dialog";
 import { ChevronLeft, Maximize2, Send, SquarePen } from "lucide-react";
 import { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 
 function ChatBox() {
   const [newMsgBoxState, setNewMsgBoxState] = useState(false);
   const toggleNewMsgBox = () => {
     setNewMsgBoxState(!newMsgBoxState);
   };
+  const location = useLocation();
+  const hiddenChatBoxWhenInMsgPage =
+    location.pathname === "/message" ? "hidden" : "";
 
   return (
     <>
       <Dialog modal={false}>
-        <DialogTrigger asChild className="w-65 h-15">
+        <DialogTrigger
+          asChild
+          className={`w-65 h-15 ${hiddenChatBoxWhenInMsgPage}`}
+        >
           <button className="fixed bottom-8 right-10 z-50 flex items-center gap-3 shadow-[0_0_40px_rgba(0,0,0,0.20)] rounded-full bg-white px-4 py-3 cursor-pointer justify-between">
             <div className="flex gap-3 items-center">
               <Send className="h-5 w-5" />

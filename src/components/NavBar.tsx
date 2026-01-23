@@ -30,34 +30,50 @@ import {
   MessageSquareWarning,
   SquareActivity,
   Instagram,
+  ArrowLeft,
+  Smile,
+  MapPin,
+  UserPlus,
 } from "lucide-react";
 import {
   Command,
-  CommandDialog,
   CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
-  CommandShortcut,
 } from "@/components/ui/command";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useDispatch, useSelector } from "react-redux";
-import { toggleSearch } from "@/reducers/searchReducer";
-import { toggleNotification } from "@/reducers/notificationReducer";
-import { useState } from "react";
+import { toggleSearch } from "@/reducers/searchSlice";
+import { toggleNotification } from "@/reducers/notificationSlice";
+import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import type { AppDispatch, RootState } from "@/stores/store";
+import { fetchUserInfo } from "@/middlewares/authMiddleware";
+import { Avatar } from "@radix-ui/react-avatar";
+import { AvatarFallback, AvatarImage } from "./ui/avatar";
+import { any, z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import EmojiPicker from "emoji-picker-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "./ui/accordion";
+import { Switch } from "./ui/switch";
+import { fetchCreatePosts } from "@/middlewares/postsMiddleware";
+import { toast } from "sonner";
 
 interface SearchState {
   search: {
@@ -73,9 +89,31 @@ interface NotificationState {
 
 type ClassNameFunction = () => string;
 
+const schema = z.object({
+  bio: z
+    .string()
+    .min(8, { message: "Mật khẩu phải chứa tối thiểu 8 ký tự" })
+    .or(z.literal("")),
+
+  image: z
+    .any()
+    .transform((files) => files?.[0])
+    .refine((file) => !file || file instanceof File, {
+      message: "File không hợp lệ",
+    })
+    .refine((file) => !file || file.size <= 5 * 1024 * 1024, "Ảnh tối đa 5MB")
+    .refine(
+      (file) =>
+        !file || ["image/jpeg", "image/png", "image/webp"].includes(file.type),
+      "Chỉ chấp nhận JPG, PNG, WEBP",
+    ),
+});
+
+type FormData = z.infer<typeof schema>;
+
 function NavBar() {
   const [fileName, setFileName] = useState<string | null>(null);
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const searchState = useSelector((state: SearchState) => {
     // console.log(state);
     return state.search.isOpen;
@@ -84,6 +122,31 @@ function NavBar() {
     // console.log(state);
     return state.notification.isOpen;
   });
+
+  const { register, watch, handleSubmit } = useForm<FormData>({
+    resolver: zodResolver(schema),
+    mode: "onChange",
+  });
+  const bioValue = watch("bio") || "";
+
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [bioOpen, setBioOpen] = useState<string | null>(null);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.[0];
+    if (!selectedFile) return;
+
+    setFile(selectedFile);
+    setPreview(URL.createObjectURL(selectedFile));
+  };
+
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
+
   const handleSearchToggle = () => {
     dispatch(toggleSearch());
     if (notificationState === true) {
@@ -94,6 +157,28 @@ function NavBar() {
     dispatch(toggleNotification());
     if (searchState === true) {
       dispatch(toggleSearch());
+    }
+  };
+
+  const handleCreatePost = async (data: any) => {
+    const formData = new FormData();
+    formData.append("file", data.image);
+    formData.append("caption", data.bio);
+    const accessToken = localStorage.getItem("access_token");
+    if (!accessToken) return;
+
+    try {
+      const res = await dispatch(
+        fetchCreatePosts({ accessToken, formData }),
+      ).unwrap();
+      if (res) {
+        toast.success("Đăng bài thành công");
+        setTimeout(() => {
+          window.location.reload();
+        }, 1500);
+      }
+    } catch (err) {
+      console.error("Lỗi khi tạo post:", err);
     }
   };
 
@@ -114,12 +199,24 @@ function NavBar() {
       return "w-18";
     }
   };
-  // const handleExpandNavbar = !path && !searchState && !notificationState;
+
+  useEffect(() => {
+    const accessToken = localStorage.getItem("access_token");
+    if (!accessToken) return;
+    // console.log(JSON.parse(user).email);
+    dispatch(fetchUserInfo(accessToken));
+  }, []);
+  const userInfo = useSelector((state: RootState) => {
+    // console.log(state.auth);
+    return state.auth;
+  });
+
+  const accessToken = !!localStorage.getItem("access_token");
 
   return (
     <div className="flex overflow-hidden h-screen">
       <div
-        className={`bg-white pb-5 px-2 pt-10 sticky top-0 border-r transform transition-all duration-300 ease-linear z-9999 ${toggleNavbarSize()}`}
+        className={`bg-white pb-5 px-2 pt-10 sticky top-0 border-r transform transition-all duration-300 ease-linear z-50 ${toggleNavbarSize()}`}
       >
         <div>
           {!searchState && !notificationState && !path ? (
@@ -158,7 +255,11 @@ function NavBar() {
           <Tabs defaultValue="account" className="mt-6 w-full">
             <TabsList className="flex flex-col items-start gap-7 w-full">
               <div className="flex flex-col items-start w-full  ">
-                <TabsTrigger asChild value="home" className="">
+                <TabsTrigger
+                  asChild
+                  value="home"
+                  className="data-[state=active]:bg-gray-100"
+                >
                   <NavLink to={"/"}>
                     <House className="shrink-0" />
                     <span className={toggleNavbar()}>Trang chủ</span>
@@ -171,15 +272,28 @@ function NavBar() {
                   <Search className="shrink-0" />
                   <span className={toggleNavbar()}>Tìm kiếm</span>
                 </Button>
-                <TabsTrigger value="explore">
-                  <Compass className="shrink-0" />
-                  <span className={toggleNavbar()}>Khám phá</span>
+                <TabsTrigger
+                  asChild
+                  value="explore"
+                  className="data-[state=active]:bg-gray-100"
+                >
+                  <NavLink to={"/explore"} className="flex gap-4 items-center">
+                    <Compass className="shrink-0" />
+                    <span className={toggleNavbar()}>Khám phá</span>
+                  </NavLink>
                 </TabsTrigger>
-                <TabsTrigger value="reels">
+                <TabsTrigger
+                  value="reels"
+                  className="data-[state=active]:bg-gray-100"
+                >
                   <SquarePlay className="shrink-0" />
                   <span className={toggleNavbar()}>Reels</span>
                 </TabsTrigger>
-                <TabsTrigger asChild value="message">
+                <TabsTrigger
+                  asChild
+                  value="message"
+                  className="data-[state=active]:bg-gray-100"
+                >
                   <NavLink className="w-full" to={"/message"}>
                     <Send className="shrink-0" />
                     <span className={toggleNavbar()}>Tin nhắn</span>
@@ -204,40 +318,245 @@ function NavBar() {
                           Bài viết
                           <ImagePlay />
                         </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle className="mx-auto">
-                              Tạo bài viết mới
-                            </DialogTitle>
-                            <Separator className="mt-5" />
-                            <DialogDescription className="h-105 flex justify-center items-center flex-col gap-5">
-                              <ImagePlay
-                                size={70}
-                                strokeWidth={1}
-                                color="black"
-                              />
-
-                              <p className="text-black text-xl">
-                                Kéo ảnh và video vào đây
-                              </p>
-                              <label
-                                htmlFor="file-upload"
-                                className="flex items-center justify-center gap-2 border border-gray-300 rounded-lg px-4 py-2 cursor-pointer hover:bg-[#3046f1] text-white bg-[#4A5DF9] font-medium"
-                              >
-                                <span className="text-sm font-medium">
-                                  {fileName ? fileName : "Chọn từ máy tính"}
+                        <DialogContent
+                          className={`${bioOpen ? "w-200" : "w-120"} rounded-3xl ${preview ? "[&>button]:hidden" : ""}`}
+                        >
+                          <form
+                            action=""
+                            onSubmit={handleSubmit(handleCreatePost)}
+                          >
+                            <DialogHeader>
+                              <DialogTitle className="mx-auto flex justify-between w-full items-center">
+                                <ArrowLeft
+                                  onClick={() => {
+                                    (setPreview(null), setBioOpen(null));
+                                  }}
+                                  className={`cursor-pointer hover:scale-110 ${preview ? "block" : "hidden"}`}
+                                />
+                                <span className="mx-auto">
+                                  Tạo bài viết mới
                                 </span>
-                              </label>
-                              <Input
-                                className=" hidden"
-                                id="file-upload"
-                                type="file"
-                                onChange={(e) =>
-                                  setFileName(e.target.files?.[0]?.name ?? null)
-                                }
-                              ></Input>
-                            </DialogDescription>
-                          </DialogHeader>
+                                {bioOpen ? (
+                                  <button
+                                    type="submit"
+                                    className={`cursor-pointer text-blue-700 hover:text-blue-800 text-[14px] ${preview ? "block" : "hidden"}`}
+                                  >
+                                    Chia sẻ
+                                  </button>
+                                ) : (
+                                  <span
+                                    onClick={() => {
+                                      setBioOpen("true");
+                                    }}
+                                    className={`cursor-pointer text-blue-700 hover:text-blue-800 text-[14px] ${preview ? "block" : "hidden"}`}
+                                  >
+                                    Tiếp
+                                  </span>
+                                )}
+                              </DialogTitle>
+                              <Separator className="mt-5" />
+                              <DialogDescription asChild>
+                                <div className="h-105 flex justify-center items-center flex-col gap-5 relative">
+                                  {preview ? (
+                                    <div className="flex justify-between w-full h-full">
+                                      <img
+                                        src={preview}
+                                        alt="preview"
+                                        className="w-110 h-full object-contain"
+                                      />
+                                      <div className="ts-post-des-box flex-1 flex flex-col border-l overflow-y-scroll">
+                                        <div>
+                                          {/* Header */}
+                                          <div className="flex items-center gap-3 px-4 py-3">
+                                            <Avatar className="w-8 h-8 border rounded-full overflow-hidden">
+                                              <AvatarImage
+                                                src={`${import.meta.env.VITE_BASE_URL}${userInfo?.info?.data?.profilePicture}`}
+                                                className="object-cover"
+                                              />
+                                              <AvatarFallback>
+                                                <User className="w-4 h-4" />
+                                              </AvatarFallback>
+                                            </Avatar>
+
+                                            <span className="text-sm font-semibold text-black">
+                                              {userInfo?.info?.data?.username}
+                                            </span>
+                                          </div>
+
+                                          {/* Textarea */}
+                                          <div className=" px-4 overflow-y-auto">
+                                            <textarea
+                                              {...register("bio")}
+                                              maxLength={2200}
+                                              placeholder="Viết chú thích..."
+                                              onKeyDown={(e) =>
+                                                e.stopPropagation()
+                                              }
+                                              className="w-full resize-none h-35 text-sm text-black leading-relaxed outline-none border-none placeholder:text-gray-400"
+                                            />
+                                          </div>
+
+                                          {/* Footer */}
+                                          <div className="flex items-center justify-between px-4 py-2 border-b">
+                                            <DropdownMenu>
+                                              <DropdownMenuTrigger asChild>
+                                                <button className="text-gray-500 hover:text-black">
+                                                  <Smile className="w-5 h-5 cursor-pointer" />
+                                                </button>
+                                              </DropdownMenuTrigger>
+
+                                              <DropdownMenuContent align="start">
+                                                <EmojiPicker />
+                                              </DropdownMenuContent>
+                                            </DropdownMenu>
+
+                                            <span className="text-xs text-gray-400">
+                                              {bioValue.length}/2200
+                                            </span>
+                                          </div>
+                                        </div>
+
+                                        <div className="flex justify-between items-center w-[95%] mx-auto mb-2 mt-1">
+                                          <Input
+                                            placeholder="Thêm vị trí"
+                                            className="border-none shadow-none outline-none focus:border-none focus-visible:outline-none focus-visible:ring-0 focus:ring-0 focus:outline-none"
+                                          ></Input>
+                                          <MapPin />
+                                        </div>
+
+                                        <div className="flex justify-between items-center w-[95%] mx-auto">
+                                          <Input
+                                            placeholder="Thêm cộng tác viên"
+                                            className="border-none shadow-none outline-none focus:border-none focus-visible:outline-none focus-visible:ring-0 focus:ring-0 focus:outline-none"
+                                          ></Input>
+                                          <UserPlus />
+                                        </div>
+
+                                        <Accordion
+                                          type="multiple"
+                                          className="w-[89%] mx-auto mr-3 mt-1"
+                                        >
+                                          {/* Chia sẻ lên */}
+                                          <AccordionItem
+                                            value="share"
+                                            className="border-none"
+                                          >
+                                            <AccordionTrigger className="text-base py-2.5 font-normal cursor-pointer text-black hover:no-underline">
+                                              Chia sẻ lên
+                                            </AccordionTrigger>
+
+                                            <AccordionContent className="space-y-3">
+                                              {/* Threads */}
+                                              <div className="flex items-center justify-between">
+                                                <div className="flex items-center gap-3">
+                                                  <Avatar className="w-8 h-8">
+                                                    <AvatarFallback>
+                                                      👤
+                                                    </AvatarFallback>
+                                                  </Avatar>
+
+                                                  <div>
+                                                    <span className="text-sm font-medium text-gray-400">
+                                                      khanh3112006
+                                                    </span>
+                                                    <span className="text-xs text-gray-400">
+                                                      Threads · Riêng tư
+                                                    </span>
+                                                  </div>
+                                                </div>
+
+                                                <Switch disabled />
+                                              </div>
+
+                                              {/* Facebook */}
+                                              <div className="flex items-center justify-between">
+                                                <div className="flex items-center gap-3">
+                                                  <Avatar className="w-8 h-8">
+                                                    <AvatarFallback className="bg-blue-600 text-white">
+                                                      f
+                                                    </AvatarFallback>
+                                                  </Avatar>
+
+                                                  <div>
+                                                    <span className="text-sm font-medium text-black">
+                                                      C Nam Khanh
+                                                    </span>
+                                                    <span className="text-xs text-gray-500">
+                                                      Facebook · Công khai
+                                                    </span>
+                                                  </div>
+                                                </div>
+
+                                                <Switch defaultChecked />
+                                              </div>
+                                            </AccordionContent>
+                                          </AccordionItem>
+
+                                          {/* Trợ năng */}
+                                          <AccordionItem
+                                            value="accessibility"
+                                            className="border-none"
+                                          >
+                                            <AccordionTrigger className="text-base py-2.5 font-normal cursor-pointer text-black hover:no-underline">
+                                              Trợ năng
+                                            </AccordionTrigger>
+
+                                            <AccordionContent className="text-sm text-gray-500">
+                                              Cài đặt trợ năng cho bài viết
+                                            </AccordionContent>
+                                          </AccordionItem>
+
+                                          {/* Cài đặt nâng cao */}
+                                          <AccordionItem value="advanced">
+                                            <AccordionTrigger className="text-base py-2.5 font-normal cursor-pointer text-black hover:no-underline">
+                                              Cài đặt nâng cao
+                                            </AccordionTrigger>
+
+                                            <AccordionContent className="text-sm text-gray-500">
+                                              Các tuỳ chọn nâng cao cho bài viết
+                                            </AccordionContent>
+                                          </AccordionItem>
+                                        </Accordion>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <>
+                                      <ImagePlay
+                                        size={70}
+                                        strokeWidth={1}
+                                        color="black"
+                                      />
+
+                                      <span className="text-black text-xl">
+                                        Kéo ảnh và video vào đây
+                                      </span>
+                                      <label
+                                        htmlFor="file-upload"
+                                        className="flex items-center justify-center gap-2 border border-gray-300 rounded-lg px-4 py-2 cursor-pointer hover:bg-[#3046f1] text-white bg-[#4A5DF9] font-medium"
+                                      >
+                                        <span className="text-sm font-medium">
+                                          {fileName
+                                            ? fileName
+                                            : "Chọn từ máy tính"}
+                                        </span>
+                                      </label>
+                                      <Input
+                                        {...register("image")}
+                                        type="file"
+                                        accept="image/*"
+                                        id="file-upload"
+                                        className="hidden"
+                                        onChange={(e) => {
+                                          register("image").onChange(e);
+                                          handleChange(e);
+                                        }}
+                                      />
+                                    </>
+                                  )}
+                                </div>
+                              </DialogDescription>
+                            </DialogHeader>
+                          </form>
                         </DialogContent>
                       </Dialog>
                     </DropdownMenuItem>
@@ -248,13 +567,34 @@ function NavBar() {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <TabsTrigger value="password">
-                  <User className="shrink-0" />
-                  <NavLink to={"/login"} className={toggleNavbar()}>
-                    Đăng nhập
-                  </NavLink>
+                <TabsTrigger
+                  value="password"
+                  asChild
+                  className="data-[state=active]:bg-gray-100"
+                >
+                  {accessToken ? (
+                    <NavLink
+                      to={"/user-info"}
+                      className={`${toggleNavbar()} flex`}
+                    >
+                      <Avatar className="w-8 h-8 border border-black rounded-full overflow-hidden">
+                        <AvatarImage
+                          src={`${import.meta.env.VITE_BASE_URL}${userInfo?.info?.data?.profilePicture}`}
+                          className="object-cover"
+                        />
+                        <AvatarFallback>
+                          <User />
+                        </AvatarFallback>
+                      </Avatar>
+                      Trang cá nhân
+                    </NavLink>
+                  ) : (
+                    <NavLink to={"/login"} className={`${toggleNavbar()} flex`}>
+                      <User className="shrink-0" />
+                      Đăng nhập
+                    </NavLink>
+                  )}
                 </TabsTrigger>{" "}
-                {/* sửa nếu đã đăng nhập sẽ hiện avt và tabTrigger trang cá nhân */}
               </div>
               <div className="flex flex-col items-start w-full">
                 <DropdownMenu>
@@ -330,10 +670,6 @@ function NavBar() {
                 </DropdownMenu>
               </div>
             </TabsList>
-            {/* <TabsContent value="account">
-            Make changes to your account here.
-          </TabsContent>
-          <TabsContent value="password">Change your password here.</TabsContent> */}
           </Tabs>
         </div>
       </div>
@@ -343,7 +679,11 @@ function NavBar() {
           searchState ? "left-0" : "-left-125"
         } z-50`}
       >
-        {searchState ? <h2 className="text-2xl font-medium">Tìm kiếm</h2> : ""}
+        {searchState ? (
+          <span className="text-2xl font-medium">Tìm kiếm</span>
+        ) : (
+          ""
+        )}
         <Command className="mt-11">
           <CommandInput
             placeholder="Tìm kiếm"
@@ -365,7 +705,7 @@ function NavBar() {
         } z-50`}
       >
         {notificationState ? (
-          <h2 className="text-2xl font-medium">Thông báo</h2>
+          <span className="text-2xl font-medium">Thông báo</span>
         ) : (
           ""
         )}

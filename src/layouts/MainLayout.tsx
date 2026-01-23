@@ -4,10 +4,10 @@ import { Outlet } from "react-router-dom";
 
 function MainLayout() {
   return (
-    <div className="flex">
+    <div className="flex w-full">
       <NavBar />
-      <div>
-        <main>
+      <div className="flex-1">
+        <main className="flex justify-center">
           <Outlet />
         </main>
         <ChatBox />
