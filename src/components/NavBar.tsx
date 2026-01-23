@@ -61,7 +61,7 @@ import type { AppDispatch, RootState } from "@/stores/store";
 import { fetchUserInfo } from "@/middlewares/authMiddleware";
 import { Avatar } from "@radix-ui/react-avatar";
 import { AvatarFallback, AvatarImage } from "./ui/avatar";
-import { any, z } from "zod";
+import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import EmojiPicker from "emoji-picker-react";
@@ -118,6 +118,8 @@ function NavBar() {
     // console.log(state);
     return state.search.isOpen;
   });
+  console.log(setFileName(""));
+
   const notificationState = useSelector((state: NotificationState) => {
     // console.log(state);
     return state.notification.isOpen;
@@ -129,7 +131,6 @@ function NavBar() {
   });
   const bioValue = watch("bio") || "";
 
-  const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [bioOpen, setBioOpen] = useState<string | null>(null);
 
@@ -137,7 +138,6 @@ function NavBar() {
     const selectedFile = e.target.files?.[0];
     if (!selectedFile) return;
 
-    setFile(selectedFile);
     setPreview(URL.createObjectURL(selectedFile));
   };
 

@@ -25,11 +25,9 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/stores/store";
 import { fetchPostDetail } from "@/middlewares/postDetailMiddleware";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Spinner } from "./ui/spinner";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { fetchOtherUserInfo } from "@/middlewares/userInfoMiddleware";
-import { useRef } from "react";
 
 function PostDetail({ id }: { id: string }) {
   const dispatch = useDispatch<AppDispatch>();

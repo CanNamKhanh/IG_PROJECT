@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/card";
 import { z } from "zod";
 import { Input } from "@/components/ui/input";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useForm } from "react-hook-form";
 import { handleChangePassword } from "@/services/authService";
@@ -57,13 +57,13 @@ function ChangePasswordPage() {
     console.log(
       data.currentPassword,
       data.newPassword,
-      data.confirmNewPassword
+      data.confirmNewPassword,
     );
     const res = await handleChangePassword(
       accessToken,
       data.currentPassword,
       data.newPassword,
-      data.confirmNewPassword
+      data.confirmNewPassword,
     );
     console.log(res);
     if (res) {

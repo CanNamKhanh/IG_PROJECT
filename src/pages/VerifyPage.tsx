@@ -13,7 +13,7 @@ import {
 } from "@/services/authService";
 import type { RootState } from "@/stores/store";
 import { useForm } from "react-hook-form";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
