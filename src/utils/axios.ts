@@ -37,7 +37,7 @@ axiosInstance.interceptors.response.use(
             refreshToken: refreshToken,
           });
 
-          console.log("NEWTOKEN", res);
+          // console.log("NEWTOKEN", res);
 
           localStorage.setItem("access_token", res.data.data.accessToken);
           localStorage.setItem("refresh_token", res.data.data.refreshToken);
@@ -65,7 +65,7 @@ axiosInstance.interceptors.response.use(
       }
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 export default axiosInstance;

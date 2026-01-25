@@ -83,10 +83,11 @@ export const handleCreatePost = async (
     return res.data;
   } catch (err) {
     if (err instanceof AxiosError) {
-      toast.error(err.message || "Tạo post thật bại!");
-    } else {
-      toast.error("Đã có lỗi xảy ra, xin vui lòng thử lại sai");
+      toast.error(err.response?.data?.message || "Tạo post thất bại!");
+      throw err;
     }
+    toast.error("Đã có lỗi xảy ra");
+    throw err;
   }
 };
 //CREATE POST
@@ -150,11 +151,7 @@ export const handleLikePost = async (accessToken: string, postId: string) => {
     });
     return res.data;
   } catch (err) {
-    if (err instanceof AxiosError) {
-      toast.error(err.message || "Like post thật bại!");
-    } else {
-      toast.error("Đã có lỗi xảy ra, xin vui lòng thử lại sai");
-    }
+    console.log(err);
   }
 };
 //LIKE POST
@@ -169,11 +166,102 @@ export const handleUnlikePost = async (accessToken: string, postId: string) => {
     });
     return res.data;
   } catch (err) {
+    console.log(err);
+  }
+};
+//UNLIKE POST
+
+//SAVE POST
+export const handleSavePost = async (accessToken: string, postId: string) => {
+  try {
+    const res = await axiosInstance.post(`/api/posts/${postId}/save`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    return res.data;
+  } catch (err) {
     if (err instanceof AxiosError) {
-      toast.error(err.message || "Like post thật bại!");
+      toast.error(err.message || "Save post thật bại!");
     } else {
       toast.error("Đã có lỗi xảy ra, xin vui lòng thử lại sai");
     }
   }
 };
-//UNLIKE POST
+//SAVE POST
+
+//UNSAVE POST
+export const handleUnSavePost = async (accessToken: string, postId: string) => {
+  try {
+    const res = await axiosInstance.delete(`/api/posts/${postId}/save`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    return res.data;
+  } catch (err) {
+    if (err instanceof AxiosError) {
+      toast.error(err.message || "Save post thật bại!");
+    } else {
+      toast.error("Đã có lỗi xảy ra, xin vui lòng thử lại sai");
+    }
+  }
+};
+//UNSAVE POST
+
+//CREATE COMMENT
+export const handleCreateComment = async (
+  accessToken: string,
+  postId: string,
+  content: string,
+) => {
+  try {
+    const res = await axiosInstance.post(
+      `/api/posts/${postId}/comments`,
+      {
+        content: content,
+        parentCommentId: null,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+      },
+    );
+    return res.data;
+  } catch (err) {
+    if (err instanceof AxiosError) {
+      toast.error(err.message || "Bình luận thật bại!");
+    } else {
+      toast.error("Đã có lỗi xảy ra, xin vui lòng thử lại sai");
+    }
+  }
+};
+//CREATE COMMENT
+
+//DELETE COMMENT
+export const handleDeleteComment = async (
+  accessToken: string,
+  postId: string,
+  commentId: string,
+) => {
+  try {
+    const res = await axiosInstance.delete(
+      `/api/posts/${postId}/comments/${commentId}`,
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+    );
+    return res.data;
+  } catch (err) {
+    if (err instanceof AxiosError) {
+      toast.error(err.message || "Bình luận thật bại!");
+    } else {
+      toast.error("Đã có lỗi xảy ra, xin vui lòng thử lại sai");
+    }
+  }
+};
+//DELETE COMMENT

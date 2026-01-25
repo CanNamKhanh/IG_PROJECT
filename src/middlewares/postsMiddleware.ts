@@ -1,10 +1,14 @@
 import {
   getExplorePosts,
   getNewsFeed,
+  handleCreateComment,
   handleCreatePost,
+  handleDeleteComment,
   handleDeletePost,
   handleLikePost,
+  handleSavePost,
   handleUnlikePost,
+  handleUnSavePost,
   handleUpdatePost,
 } from "@/services/postsService";
 import { createAsyncThunk } from "@reduxjs/toolkit";
@@ -43,6 +47,8 @@ export const fetchCreatePosts = createAsyncThunk(
   ) => {
     try {
       const data = await handleCreatePost(accessToken, formData);
+      console.log(data);
+
       return data;
     } catch (err: any) {
       return rejectWithValue(err.response?.data || "Fail To Fetch");
@@ -114,6 +120,86 @@ export const fetchUnLikePosts = createAsyncThunk(
       return data;
     } catch (err: any) {
       return rejectWithValue(err.response?.data || "Fail To Fetch");
+    }
+  },
+);
+
+//SAVE POST
+export const fetchSavePosts = createAsyncThunk(
+  "posts/fetchSavePosts",
+  async (
+    { accessToken, postId }: { accessToken: string; postId: string },
+    { rejectWithValue },
+  ) => {
+    try {
+      const data = await handleSavePost(accessToken, postId);
+      return data;
+    } catch (err: any) {
+      return rejectWithValue(err.response?.data || "Fail To Fetch");
+    }
+  },
+);
+
+//UNSAVE POST
+export const fetchUnSavePosts = createAsyncThunk(
+  "posts/fetchUnSavePosts",
+  async (
+    { accessToken, postId }: { accessToken: string; postId: string },
+    { rejectWithValue },
+  ) => {
+    try {
+      const data = await handleUnSavePost(accessToken, postId);
+      return data;
+    } catch (err: any) {
+      return rejectWithValue(err.response?.data || "Fail To Fetch");
+    }
+  },
+);
+
+//CREATE COMMENT
+export const fetchCreateComment = createAsyncThunk(
+  "posts/fetchCreateComment",
+  async (
+    {
+      accessToken,
+      postId,
+      content,
+    }: {
+      accessToken: string;
+      postId: string;
+      content: string;
+    },
+    { rejectWithValue },
+  ) => {
+    try {
+      const data = await handleCreateComment(accessToken, postId, content);
+      return data;
+    } catch (err: any) {
+      return rejectWithValue(err.response?.data || "Fail TO Fetch");
+    }
+  },
+);
+
+//CREATE COMMENT
+export const fetchDeleteComment = createAsyncThunk(
+  "posts/fetchCreateComment",
+  async (
+    {
+      accessToken,
+      postId,
+      commentId,
+    }: {
+      accessToken: string;
+      postId: string;
+      commentId: string;
+    },
+    { rejectWithValue },
+  ) => {
+    try {
+      const data = await handleDeleteComment(accessToken, postId, commentId);
+      return data;
+    } catch (err: any) {
+      return rejectWithValue(err.response?.data || "Fail TO Fetch");
     }
   },
 );

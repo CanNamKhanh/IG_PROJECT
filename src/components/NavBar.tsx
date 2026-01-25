@@ -92,7 +92,7 @@ type ClassNameFunction = () => string;
 const schema = z.object({
   bio: z
     .string()
-    .min(8, { message: "Mật khẩu phải chứa tối thiểu 8 ký tự" })
+    .min(10, { message: "Tiêu đề phải chứa ít nhất 10 ký tự" })
     .or(z.literal("")),
 
   image: z
@@ -118,14 +118,17 @@ function NavBar() {
     // console.log(state);
     return state.search.isOpen;
   });
-  console.log(setFileName(""));
-
   const notificationState = useSelector((state: NotificationState) => {
     // console.log(state);
     return state.notification.isOpen;
   });
 
-  const { register, watch, handleSubmit } = useForm<FormData>({
+  const {
+    register,
+    watch,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<FormData>({
     resolver: zodResolver(schema),
     mode: "onChange",
   });
@@ -139,6 +142,7 @@ function NavBar() {
     if (!selectedFile) return;
 
     setPreview(URL.createObjectURL(selectedFile));
+    setFileName(URL.createObjectURL(selectedFile));
   };
 
   useEffect(() => {
@@ -164,6 +168,7 @@ function NavBar() {
     const formData = new FormData();
     formData.append("file", data.image);
     formData.append("caption", data.bio);
+
     const accessToken = localStorage.getItem("access_token");
     if (!accessToken) return;
 
@@ -171,6 +176,8 @@ function NavBar() {
       const res = await dispatch(
         fetchCreatePosts({ accessToken, formData }),
       ).unwrap();
+      console.log("created");
+
       if (res) {
         toast.success("Đăng bài thành công");
         setTimeout(() => {
@@ -178,7 +185,7 @@ function NavBar() {
         }, 1500);
       }
     } catch (err) {
-      console.error("Lỗi khi tạo post:", err);
+      toast.error("Đã xảy ra lỗi, vui lòng kiểm tra lại sau!");
     }
   };
 
@@ -321,10 +328,7 @@ function NavBar() {
                         <DialogContent
                           className={`${bioOpen ? "w-200" : "w-120"} rounded-3xl ${preview ? "[&>button]:hidden" : ""}`}
                         >
-                          <form
-                            action=""
-                            onSubmit={handleSubmit(handleCreatePost)}
-                          >
+                          <form onSubmit={handleSubmit(handleCreatePost)}>
                             <DialogHeader>
                               <DialogTitle className="mx-auto flex justify-between w-full items-center">
                                 <ArrowLeft
@@ -394,6 +398,11 @@ function NavBar() {
                                               }
                                               className="w-full resize-none h-35 text-sm text-black leading-relaxed outline-none border-none placeholder:text-gray-400"
                                             />
+                                            {errors?.bio?.message && (
+                                              <span className="text-red-500 text-[12px]">
+                                                {errors.bio.message}
+                                              </span>
+                                            )}
                                           </div>
 
                                           {/* Footer */}

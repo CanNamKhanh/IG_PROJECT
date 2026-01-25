@@ -4,7 +4,9 @@ import {
   fetchExplorePosts,
   fetchLikePosts,
   fetchPosts,
+  fetchSavePosts,
   fetchUnLikePosts,
+  fetchUnSavePosts,
   fetchUpdatePosts,
 } from "@/middlewares/postsMiddleware";
 import { createSlice } from "@reduxjs/toolkit";
@@ -19,6 +21,8 @@ interface PostState {
   loadingDelete: boolean;
   loadingLike: boolean;
   loadingUnLike: boolean;
+  loadingSave: boolean;
+  loadingUnSave: boolean;
   error: string | null;
 }
 
@@ -32,6 +36,8 @@ const initialState: PostState = {
   loadingDelete: false,
   loadingLike: false,
   loadingUnLike: false,
+  loadingSave: false,
+  loadingUnSave: false,
   error: null,
 };
 
@@ -73,8 +79,12 @@ const postSlice = createSlice({
       .addCase(fetchCreatePosts.pending, (state) => {
         state.loadingCreate = true;
       })
-      .addCase(fetchCreatePosts.fulfilled, (state) => {
+      .addCase(fetchCreatePosts.fulfilled, (state, action) => {
         state.loadingCreate = false;
+
+        if (state.feed?.data?.posts) {
+          state.feed.data.posts.unshift(action.payload.data);
+        }
       })
       .addCase(fetchCreatePosts.rejected, (state, action) => {
         state.loadingCreate = false;
@@ -126,6 +136,30 @@ const postSlice = createSlice({
       })
       .addCase(fetchUnLikePosts.rejected, (state, action) => {
         state.loadingUnLike = false;
+        state.error = action.payload as string;
+      })
+
+      // ===== SAVE POST =====
+      .addCase(fetchSavePosts.pending, (state) => {
+        state.loadingSave = true;
+      })
+      .addCase(fetchSavePosts.fulfilled, (state) => {
+        state.loadingSave = false;
+      })
+      .addCase(fetchSavePosts.rejected, (state, action) => {
+        state.loadingSave = false;
+        state.error = action.payload as string;
+      })
+
+      // ===== UNSAVE POST =====
+      .addCase(fetchUnSavePosts.pending, (state) => {
+        state.loadingUnSave = true;
+      })
+      .addCase(fetchUnSavePosts.fulfilled, (state) => {
+        state.loadingUnSave = false;
+      })
+      .addCase(fetchUnSavePosts.rejected, (state, action) => {
+        state.loadingUnSave = false;
         state.error = action.payload as string;
       });
   },

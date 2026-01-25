@@ -5,12 +5,10 @@ import {
   DialogContent,
   DialogHeader,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import {
   DialogClose,
   DialogDescription,
   DialogTitle,
-} from "@radix-ui/react-dialog";
+} from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   AtSign,
@@ -20,7 +18,9 @@ import {
   ChevronRight,
   ContactRound,
   Grid3X3,
+  Heart,
   MapPin,
+  MessageCircle,
   Plus,
   Settings,
   User,
@@ -38,14 +38,18 @@ import {
   CommandSeparator,
 } from "cmdk";
 import { useDispatch, useSelector } from "react-redux";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { AppDispatch, RootState } from "@/stores/store";
 import { handleLogout } from "@/services/authService";
 import { toast } from "sonner";
 import { fetchUserInfo } from "@/middlewares/authMiddleware";
 import { Spinner } from "@/components/ui/spinner";
+import { fetchUserPosts } from "@/middlewares/userInfoMiddleware";
+import PostDetail from "@/components/PostDetail";
 
 function UserInfo() {
+  const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   useEffect(() => {
@@ -73,7 +77,20 @@ function UserInfo() {
 
     localStorage.setItem("user", JSON.stringify(user));
   };
-  //Xử lý lại bằng API
+
+  const userId = userInfo?.info?.data?._id;
+  const accessToken = localStorage.getItem("access_token");
+
+  useEffect(() => {
+    if (!userId || !accessToken) return;
+
+    dispatch(fetchUserPosts({ userId, accessToken }));
+  }, [dispatch, userId, accessToken]);
+
+  const userPosts = useSelector((state: RootState) => {
+    // console.log(state.userInfo);
+    return state.userInfo;
+  });
 
   if (userInfo.loading)
     return (
@@ -460,22 +477,78 @@ function UserInfo() {
               <ContactRound />
             </TabsTrigger>
           </TabsList>
-          <TabsContent value="posts-list" className="flex gap-1 flex-wrap">
-            <img
-              src="https://pbs.twimg.com/media/G3pBT_PXkAAyVDC.jpg"
-              alt=""
-              className="w-[33%]"
-            />
-            <img
-              src="https://pbs.twimg.com/media/G3pBT_PXkAAyVDC.jpg"
-              alt=""
-              className="w-[33%]"
-            />
-            <img
-              src="https://pbs.twimg.com/media/G3pBT_PXkAAyVDC.jpg"
-              alt=""
-              className="w-[33%]"
-            />
+          <TabsContent
+            value="posts-list"
+            className="flex flex-wrap w-[101%] items-start gap-1"
+          >
+            {userPosts?.posts?.data?.posts.map((item: any) => (
+              <Dialog key={item._id}>
+                <DialogTrigger>
+                  {item.image ? (
+                    <div
+                      onClick={() => {
+                        console.log(item._id);
+                        setSelectedPostId(item._id);
+                        setOpen(true);
+                      }}
+                      className="relative cursor-pointer border"
+                    >
+                      <div className="ts-overlay absolute w-full h-full bg-black opacity-0 hover:opacity-70 flex justify-center gap-10">
+                        <div className="flex items-center gap-1">
+                          <Heart fill="white" />
+                          <span className="text-white font-bold">
+                            {item.likes}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <MessageCircle fill="white" />
+                          <span className="text-white font-bold">
+                            {item.comments}
+                          </span>
+                        </div>
+                      </div>
+                      <img
+                        className="w-77 h-100 object-contain"
+                        src={`${import.meta.env.VITE_BASE_URL}${item.image}`}
+                        alt=""
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      onClick={() => {
+                        console.log(item._id);
+                        setSelectedPostId(item._id);
+                        setOpen(true);
+                      }}
+                      className="relative cursor-pointer border"
+                    >
+                      <div className="ts-overlay absolute w-full h-full bg-black opacity-0 hover:opacity-70 flex justify-center gap-10">
+                        <div className="flex items-center gap-1">
+                          <Heart fill="white" />
+                          <span className="text-white font-bold">
+                            {item.likes}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <MessageCircle fill="white" />
+                          <span className="text-white font-bold">
+                            {item.comments}
+                          </span>
+                        </div>
+                      </div>
+                      <iframe
+                        className="w-77 h-100 object-contain"
+                        src={`${import.meta.env.VITE_BASE_URL}${item.video}`}
+                      />
+                    </div>
+                  )}
+                </DialogTrigger>
+                <DialogTitle className="sr-only"></DialogTitle>
+                <DialogContent className="w-250 p-0 rounded-[5px] [&>button]:hidden">
+                  {open && selectedPostId && <PostDetail id={selectedPostId} />}
+                </DialogContent>
+              </Dialog>
+            ))}
           </TabsContent>
           <TabsContent value="post-liked" className="">
             <div className="flex justify-between items-center mt-5">
