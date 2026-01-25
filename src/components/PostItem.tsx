@@ -40,41 +40,43 @@ interface PostItemProps {
 const PostItem = ({ item, accessToken }: PostItemProps) => {
   const dispatch = useDispatch<AppDispatch>();
 
-  const [liked, setLiked] = useState<boolean>(() => {
-    return (
-      localStorage.getItem(`postLiked_${item.userId._id}_${item._id}`) ===
-      "true"
-    );
+  const userId = item?.userId?._id;
+  if (!userId) return null;
+
+  const user = useSelector((state: RootState) => {
+    // console.log(state);
+
+    return state.userInfo.byId[userId];
   });
+
+  const [liked, setLiked] = useState<boolean>(
+    () => localStorage.getItem(`postLiked_${userId}_${item._id}`) === "true",
+  );
+
   const [likeQuantity, setLikeQuantity] = useState<number>(item.likes);
-  const [commentQuantity, setCommentQuantity] = useState<number>(item.comments);
-  const [fav, setFav] = useState<boolean>(() => {
-    return (
-      localStorage.getItem(`postFav_${item.userId._id}_${item._id}`) === "true"
-    );
-  });
+  const [commentQuantity] = useState<number>(item.comments);
+
+  const [fav, setFav] = useState<boolean>(
+    () => localStorage.getItem(`postFav_${userId}_${item._id}`) === "true",
+  );
 
   const handleLike = async () => {
-    if (!accessToken || !item.userId._id) return;
+    if (!accessToken) return;
 
-    const key = `postLiked_${item.userId._id}_${item._id}`;
+    const key = `postLiked_${userId}_${item._id}`;
     const prev = liked;
 
     setLiked(!prev);
     setLikeQuantity((q) => (prev ? q - 1 : q + 1));
 
     try {
-      if (!prev) {
-        await dispatch(
-          fetchLikePosts({ accessToken, postId: item._id }),
-        ).unwrap();
-        localStorage.setItem(key, "true");
-      } else {
-        await dispatch(
-          fetchUnLikePosts({ accessToken, postId: item._id }),
-        ).unwrap();
-        localStorage.setItem(key, "false");
-      }
+      await dispatch(
+        prev
+          ? fetchUnLikePosts({ accessToken, postId: item._id })
+          : fetchLikePosts({ accessToken, postId: item._id }),
+      ).unwrap();
+
+      localStorage.setItem(key, String(!prev));
     } catch {
       setLiked(prev);
       setLikeQuantity((q) => (prev ? q + 1 : q - 1));
@@ -84,67 +86,55 @@ const PostItem = ({ item, accessToken }: PostItemProps) => {
   const handleFav = async () => {
     if (!accessToken) return;
 
-    const key = `postFav_${item.userId._id}_${item._id}`;
+    const key = `postFav_${userId}_${item._id}`;
     const prev = fav;
 
     setFav(!prev);
-    setCommentQuantity((q) => (prev ? q - 1 : q + 1));
 
     try {
-      if (!fav) {
-        await dispatch(
-          fetchSavePosts({ accessToken, postId: item._id }),
-        ).unwrap();
-        localStorage.setItem(key, "true");
-        toast.success("Đã lưu bài viết");
-      } else {
-        await dispatch(
-          fetchUnSavePosts({ accessToken, postId: item._id }),
-        ).unwrap();
-        localStorage.setItem(key, "false");
-        toast.success("Đã xóa bài viết khỏi danh sách lưu");
-      }
-    } catch (err) {
+      await dispatch(
+        prev
+          ? fetchUnSavePosts({ accessToken, postId: item._id })
+          : fetchSavePosts({ accessToken, postId: item._id }),
+      ).unwrap();
+
+      localStorage.setItem(key, String(!prev));
+      toast.success(prev ? "Đã bỏ lưu" : "Đã lưu bài viết");
+    } catch {
       setFav(prev);
-      console.log(err);
     }
   };
 
   useEffect(() => {
-    const accessToken = localStorage.getItem("access_token");
-    if (!accessToken) return;
+    if (user) return;
+
     dispatch(
       fetchOtherUserInfo({
-        userId: item.userId._id,
+        userId,
         accessToken,
       }),
     );
-  }, [dispatch]);
-
-  const userInfo = useSelector((state: RootState) => {
-    // console.log("auth", state.auth);
-    return state.auth;
-  });
+  }, [dispatch, userId, accessToken, user]);
 
   return (
     <div className="ts-post" id={item._id}>
       <div className="ts-post" id={item._id}>
         <div className="ts-post-avt flex items-center justify-between">
           <NavLink
-            to={`/other-user-info/${item.userId._id}`}
+            to={`/other-user-info/${userId}`}
             className="flex items-center gap-3"
           >
             <Avatar className="w-8 h-8 border border-black ml-1">
-              {userInfo.info?.data?.profilePicture && (
+              {user?.profilePicture && (
                 <AvatarImage
-                  src={`${import.meta.env.VITE_BASE_URL}${userInfo.info.data.profilePicture}`}
+                  src={`${import.meta.env.VITE_BASE_URL}${user.profilePicture}`}
                 />
               )}
               <AvatarFallback>
                 <User />
               </AvatarFallback>
             </Avatar>
-            <p className="font-medium text-[13px]">{item.userId.username}</p>
+            <p className="font-medium text-[13px]">{item?.userId?.username}</p>
           </NavLink>
           <Dialog>
             <DialogTrigger>
@@ -294,7 +284,7 @@ const PostItem = ({ item, accessToken }: PostItemProps) => {
             </DialogContent>
           </Dialog>
           <div className="flex gap-3">
-            <p className="font-medium">{item.userId.username}</p>
+            <p className="font-medium">{item?.userId?.username}</p>
             <p>{item.caption}</p>
           </div>
         </div>

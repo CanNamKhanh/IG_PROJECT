@@ -115,6 +115,8 @@ function HomePage() {
         {/* POSTS */}
         <div className="ts-posts w-[67%] ml-18 mt-10 flex flex-col gap-11">
           {posts?.feed?.data?.posts.map((item: any) => {
+            // console.log(item);
+
             return (
               <PostItem key={item._id} item={item} accessToken={accessToken} />
             );

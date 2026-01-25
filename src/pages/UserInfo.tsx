@@ -59,7 +59,7 @@ function UserInfo() {
     dispatch(fetchUserInfo(accessToken));
   }, [dispatch]);
   const userInfo = useSelector((state: RootState) => {
-    // console.log(state.auth);
+    console.log(state.auth);
     return state.auth;
   });
   // console.log(userInfo);

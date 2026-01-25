@@ -16,6 +16,7 @@ import AccountEditPage from "./pages/AccountEditPage";
 import FriendSuggestedPage from "./pages/FriendSuggestedPage";
 import OtherUserInfoPage from "./pages/OtherUserInfoPage";
 import ExplorePage from "./pages/ExplorePage";
+import ProtectedRoute from "./pages/ProtectedRoute";
 
 function App() {
   return (
@@ -23,22 +24,24 @@ function App() {
       <Toaster position="top-right" richColors />
 
       <Routes>
-        <Route element={<MainLayout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/message" element={<MessagePage />} />
-          <Route path="/post-detail/:postId" element={<PostDetailPage />} />
-          <Route path="/user-info" element={<UserInfo />} />
-          <Route path="/explore" element={<ExplorePage />} />
-          <Route path="/account-edit" element={<AccountEditPage />} />
-          <Route
-            path="/other-user-info/:userId"
-            element={<OtherUserInfoPage />}
-          />
-          <Route
-            path="/relationship-suggestion"
-            element={<FriendSuggestedPage />}
-          />
-          <Route path="*" element={<NotFound />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<MainLayout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/message" element={<MessagePage />} />
+            <Route path="/post-detail/:postId" element={<PostDetailPage />} />
+            <Route path="/user-info" element={<UserInfo />} />
+            <Route path="/explore" element={<ExplorePage />} />
+            <Route path="/account-edit" element={<AccountEditPage />} />
+            <Route
+              path="/other-user-info/:userId"
+              element={<OtherUserInfoPage />}
+            />
+            <Route
+              path="/relationship-suggestion"
+              element={<FriendSuggestedPage />}
+            />
+            <Route path="*" element={<NotFound />} />
+          </Route>
         </Route>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />

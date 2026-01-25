@@ -24,10 +24,14 @@ import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  fetchFollowUser,
+  fetchGetFollowerUser,
+  fetchGetFollowingUser,
   fetchOtherUserInfo,
+  fetchUnFollowUser,
   fetchUserPosts,
 } from "@/middlewares/userInfoMiddleware";
-import type { AppDispatch } from "@/stores/store";
+import type { AppDispatch, RootState } from "@/stores/store";
 import {
   AtSign,
   Calendar,
@@ -44,6 +48,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { NavLink, useLocation } from "react-router-dom";
 
 function OtherUserInfoPage() {
+  const [isFollowing, setIsFollowing] = useState<boolean>(false);
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -59,12 +64,38 @@ function OtherUserInfoPage() {
     dispatch(fetchUserPosts({ userId, accessToken }));
   }, [dispatch, userId, accessToken]);
 
-  const userInfo = useSelector((state: any) => {
-    // console.log(state.userInfo);
-    return state.userInfo;
+  const user = useSelector((state: any) => {
+    return state.userInfo.byId[userId];
   });
 
-  if (userInfo.loading)
+  useEffect(() => {
+    if (user) {
+      setIsFollowing(user.isFollowing);
+    }
+  }, [user]);
+
+  const userPosts = useSelector((state: any) => state.userInfo.posts);
+  // console.log(userPosts);
+
+  const loading = useSelector(
+    (state: any) => state.userInfo.loadingById[userId],
+  );
+
+  useEffect(() => {
+    dispatch(fetchGetFollowerUser({ userId }));
+    dispatch(fetchGetFollowingUser({ userId }));
+  }, []);
+
+  const follower = useSelector((state: RootState) => {
+    // console.log(state.userInfo.follower);
+    return state.userInfo.follower;
+  });
+  const following = useSelector((state: RootState) => {
+    // console.log(state.userInfo.following);
+    return state.userInfo.following;
+  });
+
+  if (loading)
     return (
       <>
         <Spinner className="scale-200 mt-80" />
@@ -78,9 +109,9 @@ function OtherUserInfoPage() {
           <div className="ml-15 ts-user-info px-17 flex gap-20">
             <div className="ts-user-avt">
               <Avatar className="w-40 h-40 border">
-                {userInfo.info?.data?.profilePicture && (
+                {user?.profilePicture && (
                   <AvatarImage
-                    src={`${import.meta.env.VITE_BASE_URL}${userInfo.info.data.profilePicture}`}
+                    src={`${import.meta.env.VITE_BASE_URL}${user?.profilePicture}`}
                   />
                 )}
                 <AvatarFallback>
@@ -94,7 +125,7 @@ function OtherUserInfoPage() {
                 <div className="ts-user-name">
                   <Dialog>
                     <DialogTrigger className="cursor-pointer text-[22px]">
-                      {userInfo.info?.data?.username}
+                      {user?.username}
                     </DialogTrigger>
                     <DialogContent className="[&>button]:hidden rounded-3xl w-150 p-0">
                       <DialogDescription className="text-center py-2 border-b active:bg-gray-200 cursor-pointer select-none text-[16px] font-medium rounded-t-3xl">
@@ -105,16 +136,14 @@ function OtherUserInfoPage() {
                           <div className="text-blue-500 font-bold text-center pt-3 active:bg-gray-200 cursor-pointer select-none text-[14px] rounded-t-none">
                             <Avatar className="w-20 h-20">
                               <AvatarImage
-                                src={`${import.meta.env.VITE_BASE_URL}${userInfo?.info?.data?.profilePicture}`}
+                                src={`${import.meta.env.VITE_BASE_URL}${user?.profilePicture}`}
                               />
                               <AvatarFallback>
                                 <User />
                               </AvatarFallback>
                             </Avatar>
                           </div>
-                          <div className="font-bold">
-                            {userInfo.info?.data?.username}
-                          </div>
+                          <div className="font-bold">{user?.username}</div>
                           <div className="text-gray-500 text-center py-3 w-[95%] -mt-4 active:bg-gray-200 cursor-pointer select-none text-[12px] rounded-t-none">
                             Để góp phần xây dựng một cộng đồng trung thực, chúng
                             tôi hiển thị thông tin về các tài khoản trên
@@ -158,11 +187,37 @@ function OtherUserInfoPage() {
                 </div>
                 {/* End Username */}
                 <div className="flex gap-2">
-                  {userInfo?.info?.data?.isFollowing ? (
+                  {isFollowing ? (
                     <>
-                      <Button className="text-black bg-gray-200 hover:bg-gray-300 cursor-pointer">
-                        Đang theo dõi
-                      </Button>
+                      <Dialog>
+                        <DialogTrigger>
+                          <Button className="text-black bg-gray-200 hover:bg-gray-300 cursor-pointer">
+                            Đang theo dõi
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="[&>button]:hidden rounded-3xl w-140 p-0">
+                          <DialogHeader className="gap-0">
+                            <div
+                              onClick={() => {
+                                setIsFollowing(false);
+                                dispatch(
+                                  fetchUnFollowUser({ userId, accessToken }),
+                                );
+                              }}
+                              className="text-center font-bold text-red-500 py-3 border-b active:bg-gray-200 cursor-pointer select-none text-[14px] rounded-t-3xl"
+                            >
+                              Bỏ theo dõi
+                            </div>
+                          </DialogHeader>
+                          <div className="flex justify-center w-full cursor-pointer">
+                            <DialogClose asChild>
+                              <Button className="cursor-pointer font-normal bg-white text-black active:bg-gray-200 hover:bg-white w-full rounded-b-3xl rounded-t-none -mt-4 h-11">
+                                Hủy
+                              </Button>
+                            </DialogClose>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
                       <Button
                         asChild
                         className="text-black bg-gray-200 hover:bg-gray-300 cursor-pointer"
@@ -173,7 +228,13 @@ function OtherUserInfoPage() {
                   ) : (
                     <>
                       <div className="ts-follow-btn">
-                        <Button className="bg-blue-700 hover:bg-blue-800 text-white cursor-pointer ">
+                        <Button
+                          onClick={() => {
+                            setIsFollowing(true);
+                            dispatch(fetchFollowUser({ userId, accessToken }));
+                          }}
+                          className="bg-blue-700 hover:bg-blue-800 text-white cursor-pointer "
+                        >
                           Theo dõi
                         </Button>
                       </div>
@@ -198,7 +259,7 @@ function OtherUserInfoPage() {
                           Chia sẻ lên
                         </div>
                         <div className="text-center py-3 border-b active:bg-gray-200 select-none text-[14px] cursor-pointer">
-                          Giơi thiệu về tài khoản này
+                          Giới thiệu về tài khoản này
                         </div>
                       </DialogHeader>
                       <div className="flex justify-center w-full cursor-pointer">
@@ -219,9 +280,7 @@ function OtherUserInfoPage() {
                 </p>
                 <Dialog>
                   <DialogTrigger className="cursor-pointer">
-                    <span className="font-bold">
-                      {userInfo?.info?.data?.followersCount}
-                    </span>{" "}
+                    <span className="font-bold">{user?.followersCount}</span>{" "}
                     người theo dõi
                   </DialogTrigger>
                   <DialogContent className="rounded-3xl w-140 h-100 flex flex-col">
@@ -234,9 +293,40 @@ function OtherUserInfoPage() {
                       <CommandList className="mt-2">
                         <CommandEmpty>No results found.</CommandEmpty>
                         <CommandGroup heading="Suggestions">
-                          <CommandItem>Calendar</CommandItem>
-                          <CommandItem>Search Emoji</CommandItem>
-                          <CommandItem>Calculator</CommandItem>
+                          {follower?.data?.followers.map((item: any) => (
+                            <CommandItem>
+                              {item?._id && (
+                                <NavLink
+                                  to={`/other-user-info/${item._id}`}
+                                  className="flex items-center justify-between cursor-pointer w-full"
+                                  key={item._id}
+                                >
+                                  <div className="flex items-center gap-4">
+                                    <Avatar className="w-12 h-12 rounded-full overflow-hidden">
+                                      <AvatarImage
+                                        src={`${import.meta.env.VITE_BASE_URL}${item?.profilePicture}`}
+                                        className="object-cover"
+                                      />
+                                      <AvatarFallback>
+                                        <User />
+                                      </AvatarFallback>
+                                    </Avatar>
+                                    <div className="flex flex-col">
+                                      <span className="font-medium">
+                                        {item?.username}
+                                      </span>
+                                      <span className="text-gray-500">
+                                        {item?.fullName}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div className="text-blue-700 font-medium hover:underline text-[12px] justify-between">
+                                    Theo dõi
+                                  </div>
+                                </NavLink>
+                              )}
+                            </CommandItem>
+                          ))}
                         </CommandGroup>
                         <CommandSeparator />
                       </CommandList>
@@ -246,9 +336,7 @@ function OtherUserInfoPage() {
                 <Dialog>
                   <DialogTrigger className="cursor-pointer">
                     Đang theo dõi{" "}
-                    <span className="font-bold">
-                      {userInfo?.info?.data?.followingCount}
-                    </span>{" "}
+                    <span className="font-bold">{user?.followingCount}</span>{" "}
                     người dùng
                   </DialogTrigger>
                   <DialogContent className="rounded-3xl w-140 h-100 flex flex-col">
@@ -261,9 +349,40 @@ function OtherUserInfoPage() {
                       <CommandList className="mt-2">
                         <CommandEmpty>No results found.</CommandEmpty>
                         <CommandGroup heading="Suggestions">
-                          <CommandItem>Calendar</CommandItem>
-                          <CommandItem>Search Emoji</CommandItem>
-                          <CommandItem>Calculator</CommandItem>
+                          {following?.data?.following.map((item: any) => (
+                            <CommandItem>
+                              {item?._id && (
+                                <NavLink
+                                  to={`/other-user-info/${item._id}`}
+                                  className="flex items-center justify-between cursor-pointer w-full"
+                                  key={item._id}
+                                >
+                                  <div className="flex items-center gap-4">
+                                    <Avatar className="w-12 h-12 rounded-full overflow-hidden">
+                                      <AvatarImage
+                                        src={`${import.meta.env.VITE_BASE_URL}${item?.profilePicture}`}
+                                        className="object-cover"
+                                      />
+                                      <AvatarFallback>
+                                        <User />
+                                      </AvatarFallback>
+                                    </Avatar>
+                                    <div className="flex flex-col">
+                                      <span className="font-medium">
+                                        {item?.username}
+                                      </span>
+                                      <span className="text-gray-500">
+                                        {item?.fullName}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div className="text-blue-700 font-medium hover:underline text-[12px] justify-between">
+                                    Theo dõi
+                                  </div>
+                                </NavLink>
+                              )}
+                            </CommandItem>
+                          ))}
                         </CommandGroup>
                         <CommandSeparator />
                       </CommandList>
@@ -273,12 +392,10 @@ function OtherUserInfoPage() {
               </div>
               {/* End Info Line 2 */}
               <div className="ts-info-line-3 flex flex-col gap-1">
-                <p className="font-medium">{userInfo.info?.data?.fullName}</p>
+                <p className="font-medium">{user?.fullName}</p>
                 <Button className="w-fit bg-gray-200 hover:bg-gray-300 text-black rounded-full cursor-pointer h-6">
                   <AtSign size={15} />
-                  <span className="text-[12px]">
-                    {userInfo.info?.data?.username}
-                  </span>
+                  <span className="text-[12px]">{user?.username}</span>
                 </Button>
               </div>
               {/* End Info Line 3 */}
@@ -309,7 +426,7 @@ function OtherUserInfoPage() {
               value="posts-list"
               className="flex flex-wrap items-start gap-1"
             >
-              {userInfo?.posts?.data?.posts.map((item: any) => (
+              {userPosts?.data?.posts.map((item: any) => (
                 <Dialog key={item._id}>
                   <DialogTrigger>
                     {item.image ? (

@@ -122,3 +122,66 @@ export const getOtherUserInfo = async (userId: string, accessToken: string) => {
   }
 };
 //GET OTHER USER INFO
+
+//FOLLOW USER
+export const handleFollowUser = async (userId: string, accessToken: string) => {
+  try {
+    const res = await axiosInstance.post(`/api/follow/${userId}/follow`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    if (!res) return;
+    const data = res.data;
+    return data;
+  } catch (err) {
+    console.log(err);
+  }
+};
+//FOLLOW USER
+
+//UNFOLLOW USER
+export const handleUnFollowUser = async (
+  userId: string,
+  accessToken: string,
+) => {
+  try {
+    const res = await axiosInstance.delete(`/api/follow/${userId}/follow`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    if (!res) return;
+    const data = res.data;
+    return data;
+  } catch (err) {
+    console.log(err);
+  }
+};
+//UNFOLLOW USER
+
+//GET FOLLOWER
+export const getFollowerUser = async (userId: string) => {
+  try {
+    const res = await axiosInstance.get(`/api/follow/${userId}/followers`);
+    if (!res) return;
+    const data = res.data;
+    return data;
+  } catch (err) {
+    console.log(err);
+  }
+};
+//GET FOLLOWER
+
+//GET FOLLOWING
+export const getFollowingUser = async (userId: string) => {
+  try {
+    const res = await axiosInstance.get(`/api/follow/${userId}/following`);
+    if (!res) return;
+    const data = res.data;
+    return data;
+  } catch (err) {
+    console.log(err);
+  }
+};
+//GET FOLLOWING

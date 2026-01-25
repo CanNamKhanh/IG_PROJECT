@@ -1,5 +1,6 @@
 // import postReducer from "@/reducers/postReducer";
 import authSlice from "@/reducers/authSlice";
+import conversationSlice from "@/reducers/conversationsSlice";
 import friendSuggestedSlice from "@/reducers/friendSuggestedSlice";
 import NotificationSlice from "@/reducers/notificationSlice";
 import postDetailSlice from "@/reducers/postDetailSlice";
@@ -17,6 +18,7 @@ export const store = configureStore({
     auth: authSlice.reducer,
     friendSuggested: friendSuggestedSlice.reducer,
     userInfo: userInfoSlice.reducer,
+    conversations: conversationSlice.reducer,
   },
 });
 

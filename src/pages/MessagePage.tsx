@@ -1,6 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ChevronRight, EyeOff, PenSquare, Send } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronRight,
+  EyeOff,
+  PenSquare,
+  Send,
+  User,
+} from "lucide-react";
 import {
   Command,
   CommandEmpty,
@@ -19,13 +26,32 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
-import clsx from "clsx";
+import { fetchConversations } from "@/middlewares/conversationsMiddleware";
+import { useDispatch, useSelector } from "react-redux";
+import type { AppDispatch, RootState } from "@/stores/store";
+import { setCurrentConversation } from "@/reducers/conversationsSlice";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 type LeftView = "messages" | "waiting";
-type ChatView = "empty" | "msg-1" | "msg-2";
+type ChatView = "empty" | "chat";
 
 export default function MessagePage() {
+  const dispatch = useDispatch<AppDispatch>();
+  const [msgId, setMsgId] = useState("");
+  const [curParId, setCurParId] = useState("");
   const [leftView, setLeftView] = useState<LeftView>("messages");
   const [chatView, setChatView] = useState<ChatView>("empty");
+
+  useEffect(() => {
+    const accessToken = localStorage.getItem("access_token");
+    if (!accessToken) return;
+    dispatch(fetchConversations(accessToken));
+  }, []);
+
+  const conversations = useSelector((state: RootState) => {
+    // console.log(state?.conversations?.conversations?.conversations);
+
+    return state?.conversations?.conversations?.conversations;
+  });
 
   return (
     <div className="h-screen w-full flex">
@@ -98,18 +124,42 @@ export default function MessagePage() {
                   Tin nhắn đang chờ
                 </button>
 
-                {["msg-1", "msg-2"].map((id, index) => (
-                  <CommandItem
-                    key={id}
-                    onSelect={() => setChatView(id as ChatView)}
-                    className={clsx(
-                      "cursor-pointer",
-                      chatView === id && "bg-gray-100",
-                    )}
-                  >
-                    User {index + 1}
-                  </CommandItem>
-                ))}
+                {Array.isArray(conversations) &&
+                  conversations.map((item: any) => {
+                    // console.log(item);
+                    return (
+                      <CommandItem
+                        key={item._id}
+                        onSelect={() => {
+                          dispatch(setCurrentConversation(item._id));
+                          setChatView("chat");
+                          setMsgId(item._id);
+                          setCurParId(item.participants[0]._id);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        <div className="flex items-center gap-3">
+                          <Avatar className="w-12 h-12 rounded-full overflow-hidden">
+                            <AvatarImage
+                              src={`${import.meta.env.VITE_BASE_URL}${item.participants[0].profilePicture}`}
+                              className="object-cover"
+                            />
+                            <AvatarFallback>
+                              <User />
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex flex-col">
+                            <span className="font-medium">
+                              {item.participants[0].username}
+                            </span>
+                            <span className="text-[14px] text-gray-500">
+                              {item?.lastMessage.content}
+                            </span>
+                          </div>
+                        </div>
+                      </CommandItem>
+                    );
+                  })}
               </CommandGroup>
             )}
 
@@ -166,7 +216,9 @@ export default function MessagePage() {
           </div>
         )}
 
-        {(chatView === "msg-1" || chatView === "msg-2") && <MessageArea />}
+        {chatView === "chat" && (
+          <MessageArea conversationId={msgId} curParId={curParId} />
+        )}
       </div>
     </div>
   );
