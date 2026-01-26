@@ -18,14 +18,23 @@ export const getConversations = async (accessToken: string) => {
 //GET CONVERSATIONS
 
 //Create or Get Conversation
-export const handleCreateConversation = async (accessToken: string) => {
+export const handleCreateConversation = async (
+  accessToken: string,
+  userId: string,
+) => {
   try {
-    const res = await axiosInstance.post(`/api/messages/conversations`, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
+    const res = await axiosInstance.post(
+      `/api/messages/conversations`,
+      {
+        userId: userId,
       },
-    });
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+      },
+    );
     if (!res) return;
     const data = res.data;
     return data;

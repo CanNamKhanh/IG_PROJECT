@@ -23,9 +23,12 @@ export const fetchConversations = createAsyncThunk(
 // CREATE OR GET CONVERSATION
 export const fetchCreateConversation = createAsyncThunk(
   "conversation/fetchCreateConversation",
-  async (accessToken: string, { rejectWithValue }) => {
+  async (
+    { accessToken, userId }: { accessToken: string; userId: string },
+    { rejectWithValue },
+  ) => {
     try {
-      return await handleCreateConversation(accessToken);
+      return await handleCreateConversation(accessToken, userId);
     } catch (err: any) {
       return rejectWithValue(
         err.response?.data || "Create conversation failed",

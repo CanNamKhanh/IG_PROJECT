@@ -23,6 +23,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { fetchCreateConversation } from "@/middlewares/conversationsMiddleware";
 import {
   fetchFollowUser,
   fetchGetFollowerUser,
@@ -222,7 +223,16 @@ function OtherUserInfoPage() {
                         asChild
                         className="text-black bg-gray-200 hover:bg-gray-300 cursor-pointer"
                       >
-                        <NavLink to={"/message"}>Nhắn tin</NavLink>
+                        <NavLink
+                          onClick={() =>
+                            dispatch(
+                              fetchCreateConversation({ userId, accessToken }),
+                            )
+                          }
+                          to={"/message"}
+                        >
+                          Nhắn tin
+                        </NavLink>
                       </Button>
                     </>
                   ) : (

@@ -44,7 +44,10 @@ import { handleLogout } from "@/services/authService";
 import { toast } from "sonner";
 import { fetchUserInfo } from "@/middlewares/authMiddleware";
 import { Spinner } from "@/components/ui/spinner";
-import { fetchUserPosts } from "@/middlewares/userInfoMiddleware";
+import {
+  fetchOtherUserInfo,
+  fetchUserPosts,
+} from "@/middlewares/userInfoMiddleware";
 import PostDetail from "@/components/PostDetail";
 
 function UserInfo() {
@@ -59,10 +62,10 @@ function UserInfo() {
     dispatch(fetchUserInfo(accessToken));
   }, [dispatch]);
   const userInfo = useSelector((state: RootState) => {
-    console.log(state.auth);
+    // console.log(state.auth);
     return state.auth;
   });
-  // console.log(userInfo);
+
   const handleUploadAvt = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -85,11 +88,17 @@ function UserInfo() {
     if (!userId || !accessToken) return;
 
     dispatch(fetchUserPosts({ userId, accessToken }));
+    dispatch(fetchOtherUserInfo({ accessToken, userId }));
   }, [dispatch, userId, accessToken]);
 
   const userPosts = useSelector((state: RootState) => {
     // console.log(state.userInfo);
     return state.userInfo;
+  });
+
+  const userInfoHaveFollow = useSelector((state: RootState) => {
+    console.log(state.userInfo);
+    return state.userInfo.byId[userId];
   });
 
   if (userInfo.loading)
@@ -358,7 +367,10 @@ function UserInfo() {
               </p>
               <Dialog>
                 <DialogTrigger className="cursor-pointer">
-                  <span className="font-bold">99</span> người theo dõi
+                  <span className="font-bold">
+                    {userInfoHaveFollow?.followersCount}
+                  </span>{" "}
+                  người theo dõi
                 </DialogTrigger>
                 <DialogContent className="rounded-3xl w-140 h-100 flex flex-col">
                   <DialogTitle className="text-center font-medium">
@@ -381,7 +393,12 @@ function UserInfo() {
               </Dialog>
               <Dialog>
                 <DialogTrigger className="cursor-pointer">
-                  Đang theo dõi <span className="font-bold">99</span> người dùng
+                  Đang theo dõi{" "}
+                  <span className="font-bold">
+                    {" "}
+                    {userInfoHaveFollow?.followingCount}
+                  </span>{" "}
+                  người dùng
                 </DialogTrigger>
                 <DialogContent className="rounded-3xl w-140 h-100 flex flex-col">
                   <DialogTitle className="text-center font-medium">

@@ -153,7 +153,7 @@ export default function MessagePage() {
                               {item.participants[0].username}
                             </span>
                             <span className="text-[14px] text-gray-500">
-                              {item?.lastMessage.content}
+                              {item?.lastMessage?.content}
                             </span>
                           </div>
                         </div>

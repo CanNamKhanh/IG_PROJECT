@@ -1,4 +1,4 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import {
   fetchConversations,
   fetchMessages,
@@ -8,6 +8,7 @@ import {
 interface ConversationState {
   conversations: any;
   messagesByConversation: Record<string, any[]>;
+  typing: Record<string, boolean>;
   currentConversationId: string | null;
   loading: boolean;
 }
@@ -15,6 +16,7 @@ interface ConversationState {
 const initialState: ConversationState = {
   conversations: null,
   messagesByConversation: {},
+  typing: {},
   currentConversationId: null,
   loading: false,
 };
@@ -26,37 +28,53 @@ const conversationSlice = createSlice({
     setCurrentConversation: (state, action) => {
       state.currentConversationId = action.payload;
     },
+    // Logic từ Socket: Khi nhận tin nhắn mới
+    socketReceiveMessage: (
+      state,
+      action: PayloadAction<{ conversationId: string; message: any }>,
+    ) => {
+      const { conversationId, message } = action.payload;
+      if (!state.messagesByConversation[conversationId]) {
+        state.messagesByConversation[conversationId] = [];
+      }
+      state.messagesByConversation[conversationId].push(message);
+    },
+    socketSetTyping: (
+      state,
+      action: PayloadAction<{ conversationId: string; typing: boolean }>,
+    ) => {
+      state.typing[action.payload.conversationId] = action.payload.typing;
+    },
+    addLocalMsg: (state, action) => {
+      const { conversationId, message } = action.payload;
+      const cid = conversationId || "undefined";
+
+      if (!state.messagesByConversation[cid]) {
+        state.messagesByConversation[cid] = [];
+      }
+      state.messagesByConversation[cid].push(message);
+    },
   },
   extraReducers: (builder) => {
     builder
-      /* ===== CONVERSATIONS ===== */
-      .addCase(fetchConversations.pending, (state) => {
-        state.loading = true;
-      })
       .addCase(fetchConversations.fulfilled, (state, action) => {
         state.loading = false;
         state.conversations = action.payload.data;
       })
-
-      /* ===== MESSAGES ===== */
       .addCase(fetchMessages.fulfilled, (state, action) => {
-        const { conversationId, messages } = action.payload.data;
+        const conversationId = action.meta.arg.conversationId;
+        const messages = action.payload.data.messages;
+
         state.messagesByConversation[conversationId] = messages;
-      })
-
-      /* ===== SEND MESSAGE (OPTIMISTIC) ===== */
-      .addCase(fetchSendMessage.fulfilled, (state, action) => {
-        const msg = action.payload.data;
-        const cid = msg.conversationId;
-
-        if (!state.messagesByConversation[cid]) {
-          state.messagesByConversation[cid] = [];
-        }
-
-        state.messagesByConversation[cid].push(msg);
       });
   },
 });
 
-export const { setCurrentConversation } = conversationSlice.actions;
+export const {
+  setCurrentConversation,
+  socketReceiveMessage,
+  socketSetTyping,
+  addLocalMsg,
+} = conversationSlice.actions;
+
 export default conversationSlice;

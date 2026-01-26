@@ -21,6 +21,11 @@ import {
   fetchMessages,
 } from "@/middlewares/conversationsMiddleware";
 import type { AppDispatch, RootState } from "@/stores/store";
+import {
+  emitStopTypingThunk,
+  emitTypingThunk,
+} from "@/middlewares/socketMiddleware";
+import { addLocalMsg } from "@/reducers/conversationsSlice";
 
 type MessageAreaProps = {
   conversationId: string;
@@ -40,12 +45,11 @@ function MessageArea({ conversationId, curParId }: MessageAreaProps) {
         accessToken,
       }),
     );
-  }, []);
+  }, [conversationId]);
 
-  const messages = useSelector((state: RootState) => {
-    // console.log(state?.conversations?.messagesByConversation?.undefined);
-    return state?.conversations?.messagesByConversation?.undefined;
-  });
+  // const messages = useSelector((state: RootState) => {
+  //   return state.conversations.messagesByConversation.undefined;
+  // });
 
   const authId = useSelector((state: RootState) => {
     // console.log(state.auth.info.data._id);
@@ -53,19 +57,53 @@ function MessageArea({ conversationId, curParId }: MessageAreaProps) {
   });
 
   const handleSend = (content: string) => {
-    if (!text.trim() || !conversationId) return;
+    if (!content.trim()) return;
+
+    const localMessage = {
+      _id: "local-" + Date.now(),
+      content,
+      senderId: { _id: authId },
+      pending: true,
+    };
+
+    dispatch(addLocalMsg({ conversationId, message: localMessage }));
 
     dispatch(
       fetchSendMessage({
-        conversationId: conversationId,
+        conversationId,
         recipientId: curParId,
-        content: content,
+        content,
         accessToken,
       }),
     );
 
     setText("");
   };
+
+  const handleTyping = (value: string) => {
+    setText(value);
+
+    if (value) {
+      dispatch(
+        emitTypingThunk({
+          conversationId,
+          recipientId: curParId,
+        }),
+      );
+    } else {
+      dispatch(
+        emitStopTypingThunk({
+          conversationId,
+          recipientId: curParId,
+        }),
+      );
+    }
+  };
+
+  const messages = useSelector(
+    (state: RootState) =>
+      state.conversations.messagesByConversation[conversationId] ?? [],
+  );
 
   return (
     <div className="bg-white flex flex-col justify-between h-screen flex-1">
@@ -109,7 +147,9 @@ function MessageArea({ conversationId, curParId }: MessageAreaProps) {
 
         <Input
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            (setText(e.target.value), handleTyping(e.target.value));
+          }}
           placeholder="Nhắn tin..."
           className="border-none shadow-none flex-1"
           onKeyDown={(e) =>
