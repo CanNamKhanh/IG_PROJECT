@@ -186,17 +186,19 @@ const PostItem = ({ item, accessToken }: PostItemProps) => {
             </DialogContent>
           </Dialog>
         </div>
-        <div className="ts-post-pic min-h-100 flex items-center bg-black my-3 rounded-[5px]">
+        <div className="ts-post-pic relative h-100 bg-black my-3 rounded-[5px] overflow-hidden">
           {item.image ? (
             <img
-              className="rounded-[5px] w-full"
+              className="absolute inset-0 w-full h-full object-cover"
               src={`${import.meta.env.VITE_BASE_URL}${item.image}`}
               alt=""
             />
           ) : (
             <iframe
-              className="rounded-[5px] w-full"
+              className="absolute inset-0 w-full h-full"
               src={`${import.meta.env.VITE_BASE_URL}${item.video}`}
+              // allow="autoplay; fullscreen"
+              allowFullScreen
             />
           )}
         </div>

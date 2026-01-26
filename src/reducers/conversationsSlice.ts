@@ -2,7 +2,6 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import {
   fetchConversations,
   fetchMessages,
-  fetchSendMessage,
 } from "@/middlewares/conversationsMiddleware";
 
 interface ConversationState {

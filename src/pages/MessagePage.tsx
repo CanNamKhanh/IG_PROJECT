@@ -53,13 +53,15 @@ export default function MessagePage() {
     return state?.conversations?.conversations?.conversations;
   });
 
+  const auth = useSelector((state: RootState) => state.auth);
+
   return (
     <div className="h-screen w-full flex">
       {/* LEFT SIDEBAR */}
-      <div className="w-[27%] border-r px-4 pt-10 shrink-0 flex flex-col relative">
+      <div className="w-[27%] border-r px-4 pt-10 shrink-0 flex flex-col relative h-full!">
         {/* HEADER */}
         <div className="flex justify-between items-center mb-4">
-          <h2 className="font-bold text-lg">khanh3112006</h2>
+          <h2 className="font-bold text-lg">{auth?.info?.data?.username}</h2>
 
           <Dialog>
             <DialogTrigger asChild>
@@ -72,8 +74,8 @@ export default function MessagePage() {
                 Tin nhắn mới
               </DialogTitle>
 
-              <DialogHeader className="flex-1">
-                <Command className="flex-1">
+              <DialogHeader className="flex-1 h-full">
+                <Command className="flex-1 flex flex-col min-h-0">
                   <div className="px-5 pb-5">
                     <CommandInput
                       placeholder="Tìm kiếm"
@@ -83,7 +85,7 @@ export default function MessagePage() {
 
                   <Separator />
 
-                  <CommandList className="flex-1 overflow-y-auto mt-3">
+                  <CommandList className="flex-1 overflow-y-auto border mt-3 h-100">
                     <CommandEmpty>Không tìm thấy nội dung</CommandEmpty>
 
                     <CommandGroup heading="Gợi ý">
@@ -110,10 +112,9 @@ export default function MessagePage() {
         <Command>
           <CommandInput placeholder="Tìm kiếm" />
 
-          <CommandEmpty>No results found.</CommandEmpty>
-
           {/* LIST */}
-          <CommandList className="flex-1 overflow-y-auto mt-3">
+          <CommandList className="flex-1 overflow-y-auto mt-3 h-full">
+            <CommandEmpty>No results found.</CommandEmpty>
             {/* NORMAL MESSAGE LIST  */}
             {leftView === "messages" && (
               <CommandGroup heading="Tin nhắn">
@@ -126,7 +127,7 @@ export default function MessagePage() {
 
                 {Array.isArray(conversations) &&
                   conversations.map((item: any) => {
-                    // console.log(item);
+                    console.log(item);
                     return (
                       <CommandItem
                         key={item._id}
@@ -134,14 +135,23 @@ export default function MessagePage() {
                           dispatch(setCurrentConversation(item._id));
                           setChatView("chat");
                           setMsgId(item._id);
-                          setCurParId(item.participants[0]._id);
+                          setCurParId(
+                            item.participants[0]._id === auth?.info?.data?._id
+                              ? item.participants[1]._id
+                              : item.participants[0]._id,
+                          );
                         }}
                         className="cursor-pointer"
                       >
                         <div className="flex items-center gap-3">
                           <Avatar className="w-12 h-12 rounded-full overflow-hidden">
                             <AvatarImage
-                              src={`${import.meta.env.VITE_BASE_URL}${item.participants[0].profilePicture}`}
+                              src={`${import.meta.env.VITE_BASE_URL}${
+                                item.participants[0]._id ===
+                                auth?.info?.data?._id
+                                  ? item.participants[1].profilePicture
+                                  : item.participants[0].profilePicture
+                              }`}
                               className="object-cover"
                             />
                             <AvatarFallback>
@@ -150,7 +160,10 @@ export default function MessagePage() {
                           </Avatar>
                           <div className="flex flex-col">
                             <span className="font-medium">
-                              {item.participants[0].username}
+                              {item.participants[0]._id ===
+                              auth?.info?.data?._id
+                                ? item.participants[1].username
+                                : item.participants[0].username}
                             </span>
                             <span className="text-[14px] text-gray-500">
                               {item?.lastMessage?.content}

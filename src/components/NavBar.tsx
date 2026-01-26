@@ -56,7 +56,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { toggleSearch } from "@/reducers/searchSlice";
 import { toggleNotification } from "@/reducers/notificationSlice";
 import { useEffect, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import type { AppDispatch, RootState } from "@/stores/store";
 import { fetchUserInfo } from "@/middlewares/authMiddleware";
 import { Avatar } from "@radix-ui/react-avatar";
@@ -74,6 +74,7 @@ import {
 import { Switch } from "./ui/switch";
 import { fetchCreatePosts } from "@/middlewares/postsMiddleware";
 import { toast } from "sonner";
+import { handleLogout } from "@/services/authService";
 
 interface SearchState {
   search: {
@@ -112,6 +113,7 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 function NavBar() {
+  const navigate = useNavigate();
   const [fileName, setFileName] = useState<string | null>(null);
   const dispatch = useDispatch<AppDispatch>();
   const searchState = useSelector((state: SearchState) => {
@@ -647,7 +649,28 @@ function NavBar() {
                     </div>
                     <DropdownMenuSeparator />
                     <div className="pl-3 pr-3 w-60 mb-5">
-                      <DropdownMenuItem>Đăng xuất</DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={async () => {
+                          const accessToken =
+                            localStorage.getItem("access_token");
+                          const refreshToken =
+                            localStorage.getItem("refresh_token");
+                          if (!accessToken || !refreshToken) return;
+                          const res = await handleLogout(
+                            accessToken,
+                            refreshToken,
+                          );
+                          if (res) {
+                            toast.success(res.message);
+                            setTimeout(() => {
+                              localStorage.clear();
+                              navigate("/login");
+                            }, 2000);
+                          }
+                        }}
+                      >
+                        Đăng xuất
+                      </DropdownMenuItem>
                     </div>
                   </DropdownMenuContent>
                 </DropdownMenu>

@@ -77,7 +77,7 @@ function ResetPasswordPage() {
                 className="rounded-none bg-[#F3F5F7] text-[14px]"
                 id="email"
                 type="text"
-                placeholder="Nhập mật khẩu mới"
+                placeholder="Vui lòng nhập email tài khoản"
                 required
                 {...register("email")}
               />

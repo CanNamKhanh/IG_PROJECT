@@ -6,13 +6,20 @@ export const connectSocketThunk = createAsyncThunk(
   async (accessToken: string, { dispatch }) => {
     const socket = initSocket(accessToken);
 
-    socket.on("new_message", (message: any) => {
-      dispatch(
-        socketReceiveMessage({
-          conversationId: message.conversationId,
-          message,
-        }),
-      );
+    socket.on("new_message", (payload: any) => {
+      const message = payload.data || payload.message || payload;
+
+      const conversationId =
+        message.conversationId || message.conversation?._id || message.roomId;
+
+      if (conversationId) {
+        dispatch(
+          socketReceiveMessage({
+            conversationId,
+            message,
+          }),
+        );
+      }
     });
 
     socket.on("user_typing", ({ conversationId }: any) => {

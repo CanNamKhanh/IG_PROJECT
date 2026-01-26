@@ -1,13 +1,17 @@
-import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import type { AppDispatch, RootState } from "@/stores/store";
-import { DialogTitle, DialogTrigger } from "@radix-ui/react-dialog";
 import { ChevronLeft, Maximize2, Send, SquarePen, User } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { NavLink, useLocation } from "react-router-dom";
-import { CommandItem } from "./ui/command";
-import { setCurrentConversation } from "@/reducers/conversationsSlice";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { fetchConversations } from "@/middlewares/conversationsMiddleware";
 
 function ChatBox() {
   const [newMsgBoxState, setNewMsgBoxState] = useState(false);
@@ -18,6 +22,12 @@ function ChatBox() {
   const location = useLocation();
   const hiddenChatBoxWhenInMsgPage =
     location.pathname === "/message" ? "hidden" : "";
+
+  useEffect(() => {
+    const accessToken = localStorage.getItem("access_token");
+    if (!accessToken) return;
+    dispatch(fetchConversations(accessToken));
+  }, []);
 
   const conversations = useSelector((state: RootState) => {
     // console.log(state?.conversations?.conversations?.conversations);
@@ -83,41 +93,36 @@ function ChatBox() {
                   </NavLink>
                 </DialogTitle>
               </DialogHeader>
-              <DialogContent>
+              <div className="flex flex-col gap-5 ml-5 -mt-40">
                 {Array.isArray(conversations) &&
                   conversations.map((item: any) => {
-                    // console.log(item);
+                    console.log(item);
                     return (
-                      <CommandItem
-                        key={item._id}
-                        onSelect={() => {
-                          dispatch(setCurrentConversation(item._id));
-                        }}
-                        className="cursor-pointer"
+                      <NavLink
+                        to={"/message"}
+                        className="flex items-start gap-3"
                       >
-                        <div className="flex items-center gap-3">
-                          <Avatar className="w-12 h-12 rounded-full overflow-hidden">
-                            <AvatarImage
-                              src={`${import.meta.env.VITE_BASE_URL}${item.participants[0].profilePicture}`}
-                              className="object-cover"
-                            />
-                            <AvatarFallback>
-                              <User />
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="flex flex-col">
-                            <span className="font-medium">
-                              {item.participants[0].username}
-                            </span>
-                            <span className="text-[14px] text-gray-500">
-                              {item?.lastMessage?.content}
-                            </span>
-                          </div>
+                        <Avatar className="w-12 h-12 rounded-full overflow-hidden">
+                          <AvatarImage
+                            src={`${import.meta.env.VITE_BASE_URL}${item.participants[0].profilePicture}`}
+                            className="object-cover"
+                          />
+                          <AvatarFallback>
+                            <User />
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex flex-col">
+                          <span className="font-medium">
+                            {item.participants[0].username}
+                          </span>
+                          <span className="text-[14px] text-gray-500">
+                            {item?.lastMessage?.content}
+                          </span>
                         </div>
-                      </CommandItem>
+                      </NavLink>
                     );
                   })}
-              </DialogContent>
+              </div>
               <div
                 onClick={toggleNewMsgBox}
                 className="w-15 h-15 fixed bottom-5 cursor-pointer hover:bg-gray-300 right-5 rounded-full shadow-[0_0_40px_rgba(0,0,0,0.20)] flex justify-center items-center"
